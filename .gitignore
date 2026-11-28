@@ -37,8 +37,12 @@ Thumbs.db
 .vscode/
 *.swp
 
-# Navodila za AI-orodja, ki jih ustvari Prisma
-.agents/
+# Navodila za AI-orodja in projektni skilli
+.agents/*
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/add-feature/
+!.agents/skills/write-tests/
 .claude/
 .windsurf/
 skills-lock.json
