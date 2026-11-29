@@ -60,6 +60,8 @@ Pred implementacijo nove funkcionalnosti preberi pripadajočo uporabniško zgodb
 - Pred oddajo sprememb samostojno izvedi `pnpm lint` in `pnpm test`. Pri spremembah aplikacijske kode izvedi tudi `pnpm build`.
 - Odpravi napake, ki jih povzročijo tvoje spremembe, in ponovi potrebna preverjanja. Ob oddaji poročaj o izidih in navedi konkretno oviro za vsako neizvedeno preverjanje.
 - Ne izključuj testov in ne spreminjaj pravil linterja zgolj zato, da preverjanja uspejo.
+- Če gradnja ali zagon aplikacije potrebuje zaščiteni `.env`, uporabi neodvisna preverjanja, ki so izvedljiva v peskovniku. Gradnjo ali zagon nato izvede uporabnik lokalno. Njegov izid zabeleži ločeno od preverjanj agenta.
+- Integracijske teste, ki zapisujejo podatke, izvedi v namenski testni bazi. Pred zapisom s strežniškim preverjanjem potrdi ime baze in pričakovano začetno stanje. V diagnostični izpis vključi fazo, vrsto in kodo napake, brez surove izjeme ali prijavnih podatkov.
 
 ## 7. Varnost in omejitve
 

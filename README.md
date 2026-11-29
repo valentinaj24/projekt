@@ -128,3 +128,46 @@ CI/CD cevovod je implementiran z GitHub Actions in vključuje štiri faze:
 Cevovod se sproži ob pull requestih za vejo `main` in ob potisku sprememb na vejo `main`. Faza deploy se izvaja samo ob potisku na `main`.
 
 Veja `main` je zaščitena z obveznimi preverjanji `lint`, `build` in `test`, zato združitev pull requesta ni dovoljena, če katero od preverjanj ni uspešno.
+
+## Agentno programiranje
+
+PrvihXI uporablja OpenAI Codex CLI za delo v terminalu. Agent pregleda projektno dokumentacijo in kodo, pripravi načrt sprememb, izvede dogovorjene naloge in zažene preverjanja v okviru dovoljenj delovnega prostora. Na Windows je bila v tem okolju preverjena različica `codex-cli 0.172.0`. Za projektna preverjanja uporabi Node.js 22 in pnpm 12.21.0, skladno s CI.
+
+### Namestitev in zagon
+
+Codex CLI namesti globalno. V terminalu se prijavi s `codex login`, nato iz korena repozitorija zaženi agenta s projektno konfiguracijo. [Uradna navodila za namestitev Codex CLI](https://developers.openai.com/cookbook/examples/codex/using_goals_in_codex)
+
+```powershell
+npm install -g @openai/codex@latest
+codex --version
+codex login
+codex --strict-config -c features.code_mode=false
+```
+
+Projektni zagon uporablja neposredni `apply_patch`, da hook prejme povzetek urejenih datotek.
+
+### Navodila, veščini in omejitve
+
+- [AGENTS.md](AGENTS.md) določa strukturo repozitorija, konvencije TypeScript, delo v ločeni veji, projektne ukaze, zahtevana preverjanja ter omejitve ravnanja s podatki in konfiguracijo.
+- [`$add-feature`](.agents/skills/add-feature/SKILL.md) vodi pregled uporabniške zgodbe, arhitekturnih odločitev in obstoječe kode, razdelitev odgovornosti ter povezavo izvedbe s kriteriji sprejemljivosti.
+- [`$write-tests`](.agents/skills/write-tests/SKILL.md) določa pripravo ciljnih primerov v Vitestu, enotsko preverjanje brez baze ter zagon celotnega nabora in pokritosti. Veščini lahko prikličeš po imenu v navodilu agentu.
+- [.codex/config.toml](.codex/config.toml) uporablja profil `prvihxi` z dovoljenjem za pisanje v delovnem prostoru, onemogočenim omrežjem v peskovniku in prepovedjo branja `.env`, `.env.*`, `*.pem` in `*.key`. Privzeti `approval_policy = "never"` preprečuje zahteve za razširitev dovoljenj.
+- [.codex/rules/default.rules](.codex/rules/default.rules) prepoveduje navedene oblike `rm -rf`, prisilnega potiska in `git reset --hard` ter za `Remove-Item` določa zahtevo za odobritev. Pravila predpon so bila preverjena z `codex execpolicy check`. Pokrivajo zapisane predpone. Tehničnega zavračanja branja zaupnih datotek pri tem delu nismo preizkušali z odpiranjem teh datotek.
+- [ESLint hook](.codex/hooks.json) ob dogodku `PostToolUse` za neposredni `apply_patch` požene [`lint-changed.mjs`](.codex/hooks/lint-changed.mjs) nad spremenjenimi datotekami JavaScript in TypeScript v obeh paketih. Pri US-08 je za preverjene izvorne datoteke poročal o nič napakah in opozorilih. Urejanje v PowerShellu ali zunanjem urejevalniku tega hooka ne sproži. Celotni `pnpm lint` in `pnpm test` sta samostojni preverjanji. Po spremembi definicije hooka ga preglej z `/hooks`.
+
+### Preverjanje s Playwright MCP
+
+Projekt zažene `@playwright/mcp@0.0.86` z možnostma `--headless` in `--isolated`. Povezava je bila preverjena na nameščeni aplikaciji PrvihXI z orodji `browser_navigate`, `browser_snapshot`, `browser_wait_for` in `browser_console_messages`. Za posamezne klice, ki potrebujejo odobritev, [AGENTS.md](AGENTS.md) opisuje ločen zagon z odobritvijo na zahtevo. Pri US-08 je uporabnica scenarije v brskalniku preverila ročno. Avtomatizirani testi strani uporabljajo strežniško upodabljanje z nadomestki za sejo in podatkovni modul.
+
+### Specifikacijsko voden razvoj US-08
+
+1. [`spec.md`](docs/specs/001-iskanje-nogometasev/spec.md) opredeli samostojni katalog nogometašev, obseg in kriterije KS-01–KS-12.
+2. [`plan.md`](docs/specs/001-iskanje-nogometasev/plan.md) razdeli delo na domensko logiko, branje iz PostgreSQL in strežniški prikaz ter zabeleži potrjene odločitve o formi, iskanju in vrstnem redu.
+3. [`tasks.md`](docs/specs/001-iskanje-nogometasev/tasks.md) razdeli izvedbo na T01–T11. Načrt, naloge in posamezne faze je uporabnica potrdila pred nadaljevanjem. Matrika kriterijev loči ročne potrditve, avtomatizirane teste in pregled kode.
+
+### Rezultati in znane omejitve
+
+- Uspešni so bili `pnpm lint`, preverjanje tipov obeh paketov in vseh 118 testov Vitest, od tega 101 v backendu in 17 v frontendu. Poročilo V8 za module strani `/nogometasi` kaže 100 % pokritost vrstic in 88,9 % pokritost vej.
+- PostgreSQL preizkus T06 v namenski bazi `prvihxi_test` je potrdil 33 točk in formo 2,0 ter 0 točk in formo 0,0. Izmerjeni klic je trajal 29,8 ms in prebral 3.152 od 3.792 nastopov. Ocenjena velikost projekcij v JSON je bila 271.501 B. Prvi ročni vnos prijavnih podatkov je povzročil `P2010` in `28P01`. Uspel je lokalni zagon z obstoječim povezovalnim nizom, pri katerem se je v podprocesu zamenjalo samo ime baze. [Postopek in rezultati T06](docs/specs/001-iskanje-nogometasev/t06-preverjanje.md)
+- Ročni preizkus je potrdil osnovne tokove za menedžerja, zavrnitev urednika in administratorja, preusmeritev neprijavljenega uporabnika, zgodovino brskalnika, vidni fokus in ozek prikaz. Nekateri robni primeri, denimo blokirana seja ter ponastavitev na prvo stran iz druge strani, imajo avtomatizirano potrditev. [Matrika kriterijev](docs/specs/001-iskanje-nogometasev/tasks.md#pregled-kriterijev-t10-in-t11)
+- Uporabnica je lokalno uspešno izvedla produkcijski `pnpm build`, vključno s preverjanjem TypeScript in dinamično potjo `/nogometasi`. Konfiguracija Next.js med gradnjo bere korenski `.env`, zato agent gradnje v omejenem okolju ni izvajal. V peskovniku je bil pri zagonu `tsx` zabeležen tudi `uv_os_get_passwd`, zato je integracijski preizkus potekal v uporabničinem terminalu.

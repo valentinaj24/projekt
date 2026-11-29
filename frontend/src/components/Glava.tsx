@@ -8,9 +8,12 @@ const POVEZAVE_MENEDZER = [
 ];
 
 const POVEZAVE_UREDNIK = [{ href: "/urednik/tekme", naziv: "Tekme" }];
+const POVEZAVA_NOGOMETASI = { href: "/nogometasi", naziv: "Nogometaši" };
 
 export default function Glava({ ime, vloga, aktivna }: { ime: string; vloga?: string; aktivna: string }) {
-  const povezave = vloga === "urednik" ? POVEZAVE_UREDNIK : POVEZAVE_MENEDZER;
+  const povezave = vloga === "urednik"
+    ? POVEZAVE_UREDNIK
+    : vloga === "menedzer" ? [...POVEZAVE_MENEDZER, POVEZAVA_NOGOMETASI] : POVEZAVE_MENEDZER;
 
   return (
     <header className="bg-trava text-kreda">
@@ -18,7 +21,7 @@ export default function Glava({ ime, vloga, aktivna }: { ime: string; vloga?: st
         <Link href="/" className="font-display text-2xl font-bold tracking-wide">
           PrvihXI
         </Link>
-        <nav aria-label="Glavna navigacija" className="order-last flex w-full gap-6 sm:order-none sm:w-auto">
+        <nav aria-label="Glavna navigacija" className="order-last flex w-full flex-wrap gap-x-6 gap-y-2 sm:order-none sm:w-auto">
           {povezave.map((p) => (
             <Link
               key={p.href}
