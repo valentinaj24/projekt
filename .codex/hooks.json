@@ -1,0 +1,18 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "^apply_patch$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .codex/hooks/lint-changed.mjs",
+            "commandWindows": "node.exe .codex/hooks/lint-changed.mjs",
+            "statusMessage": "Preverjanje ESLint",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

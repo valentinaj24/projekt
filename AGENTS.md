@@ -1,0 +1,124 @@
+# Navodila za delo v repozitoriju PrvihXI
+
+## 1. Opis projekta
+
+PrvihXI je spletna fantasy nogometna igra za slovensko Prvo ligo. Menedžerji sestavljajo moštva, izbirajo postavo in kapetana ter opravljajo prestope. Pravila igre povezujejo točke z nastopi na resničnih tekmah.
+
+Projekt uporablja pnpm workspace, Next.js (App Router in Server Actions), React, strogi TypeScript, Tailwind CSS, PostgreSQL, Prisma, Better Auth, ESLint in Vitest. Frontend in backend delujeta znotraj iste aplikacije Next.js. Frontend uvaža poslovno logiko iz lokalnega paketa `backend`, ki nima samostojnega strežniškega zagona.
+
+## 2. Struktura projekta
+
+- `frontend/` vsebuje poti in Server Actions v `src/app/`, skupne komponente v `src/components/` ter pomožne funkcije v `src/lib/`.
+- `backend/` vsebuje poslovno logiko, dostop do baze in strežniško konfiguracijo Better Auth.
+- `backend/prisma/` vsebuje shemo PostgreSQL, migracije in seed.
+- `docs/` vsebuje zasnovo, funkcionalni obseg, podatkovni model, arhitekturo, uporabniške zgodbe in wireframe.
+- `docs/adr/` vsebuje arhitekturne odločitve.
+- `.github/workflows/` vsebuje GitHub Actions konfiguracijo CI/CD.
+
+## 3. Razvojni ukazi
+
+Uporabljaj **Node.js 22** in **pnpm 12.21.0**, skladno s CI. Ukaze izvajaj iz korena repozitorija.
+
+| Opravilo | Ukaz |
+| --- | --- |
+| Namestitev obstoječih odvisnosti po zaklepni datoteki | `pnpm install --frozen-lockfile` |
+| Zagon lokalnega PostgreSQL in Mailpita | `docker compose up -d` |
+| Generiranje Prisma Clienta | `pnpm db:generate` |
+| Razvojni zagon aplikacije | `pnpm dev` |
+| Gradnja aplikacije | `pnpm build` |
+| Lint obeh paketov | `pnpm lint` |
+| Lint frontenda | `pnpm exec eslint frontend` |
+| Lint backenda | `pnpm exec eslint backend` |
+| Testi obeh paketov | `pnpm test` |
+| Testi frontenda | `pnpm --filter frontend test` |
+| Testi backenda | `pnpm --filter backend test` |
+
+Lokalni zagon predvideva pripravljeno okolje in podatkovno bazo z obstoječo shemo. Upoštevaj omejitve v razdelku 7.
+
+## 4. Projektna dokumentacija
+
+- [Uporabniške zgodbe in kriteriji sprejemljivosti](docs/05-uporabniske-zgodbe.md)
+- [Funkcionalnosti in obseg](docs/02-funkcionalnosti-in-obseg.md)
+- [Arhitektura in tehnološki sklad](docs/04-arhitektura-in-tehnoloski-sklad.md)
+- [Podatkovni model](docs/03-podatkovni-model.md)
+- [Wireframi](docs/06-wireframes.md) in [slike](docs/wireframes/)
+- [Arhitekturne odločitve](docs/adr/)
+
+Pred implementacijo nove funkcionalnosti preberi pripadajočo uporabniško zgodbo s kriteriji sprejemljivosti, funkcionalni obseg in arhitekturo. Za spremembe podatkov preberi tudi podatkovni model, za spremembe vmesnika pa pripadajoče wireframe. Pred arhitekturno spremembo preberi opis arhitekture in vse ADR-je, na katere sprememba vpliva.
+
+## 5. Konvencije kodiranja
+
+- Ohrani strogi TypeScript in strukturo obstoječih modulov. Uporabljaj `camelCase` za funkcije in spremenljivke, `PascalCase` za tipe in komponente ter `UPPER_SNAKE_CASE` za konstante.
+- Ohrani slovenska domenska imena brez šumnikov v identifikatorjih ter slovenščino s šumniki v uporabniških sporočilih in opisih testov.
+- Poimenuj datoteke komponent po komponentah, na primer `UrejanjePostave.tsx`. Pri poteh uporabljaj konvencije App Routerja, na primer `page.tsx`, `layout.tsx` in `actions.ts` ob pripadajoči poti.
+- Poslovna pravila umeščaj v `backend/src/`. Ohrani glavni izvoz `backend` primeren za uporabo v brskalniku. Za podatkovno bazo in avtentikacijo uporabljaj ločene strežniške izvoze.
+- V Server Actions preveri sejo, zahtevano vlogo in obliko vhodnih podatkov. Uporabi obstoječe funkcije iz `frontend/src/lib/seja.ts`, poslovno validacijo prepusti backendu in po uspešnem zapisu po potrebi pokliči `revalidatePath`.
+- Teste piši z Vitestom v datotekah `*.test.ts` ob pripadajočih modulih. Sledi obstoječemu vzorcu `describe`, `it` in `expect`.
+
+## 6. Preverjanje kakovosti
+
+- Pred oddajo sprememb samostojno izvedi `pnpm lint` in `pnpm test`. Pri spremembah aplikacijske kode izvedi tudi `pnpm build`.
+- Odpravi napake, ki jih povzročijo tvoje spremembe, in ponovi potrebna preverjanja. Ob oddaji poročaj o izidih in navedi konkretno oviro za vsako neizvedeno preverjanje.
+- Ne izključuj testov in ne spreminjaj pravil linterja zgolj zato, da preverjanja uspejo.
+- Če gradnja ali zagon aplikacije potrebuje zaščiteni `.env`, uporabi neodvisna preverjanja, ki so izvedljiva v peskovniku. Gradnjo ali zagon nato izvede uporabnik lokalno. Njegov izid zabeleži ločeno od preverjanj agenta.
+- Integracijske teste, ki zapisujejo podatke, izvedi v namenski testni bazi. Pred zapisom s strežniškim preverjanjem potrdi ime baze in pričakovano začetno stanje. V diagnostični izpis vključi fazo, vrsto in kodo napake, brez surove izjeme ali prijavnih podatkov.
+
+## 7. Varnost in omejitve
+
+- Brez izrecne potrditve uporabnika ne spreminjaj migracij, Prisma sheme, CI/CD konfiguracije, konfiguracije okolja, Docker konfiguracije, avtentikacije ali avtorizacije.
+- Ne dostopaj do datotek `.env`, zasebnih ključev, gesel ali žetonov.
+- Ne izvajaj nevarnih ukazov, kot so `rm -rf`, `git push --force`, `git reset --hard` ali brisanje podatkovne baze.
+- Ohrani obstoječe lokalne spremembe uporabnika v `docker-compose.yml`.
+- Ne nameščaj novih odvisnosti brez potrditve uporabnika.
+
+## 8. Git potek dela
+
+- Delaj v ločeni veji in ne potiskaj sprememb neposredno na `main`.
+- Spremembe se združujejo prek pull requesta.
+- Ohrani uspešno izvajanje obstoječega CI/CD cevovoda. Opravila `lint`, `build` in `test` so obvezna preverjanja za `main`.
+
+## Varnostne nastavitve in avtomatizacija agenta
+
+- Projektna konfiguracija Codex CLI je v `.codex/config.toml`.
+- Profil `prvihxi` omejuje dostop do datotek `.env`, `.env.*`,
+  `*.pem` in `*.key` ter onemogoča omrežni dostop v peskovniku.
+- Politika `approval_policy = "never"` preprečuje zahteve
+  za razširitev dovoljenj.
+- Pravila v `.codex/rules/default.rules` prepovedujejo določene
+  nevarne ukaze, kot so `rm -rf`, `git push --force` in
+  `git reset --hard`.
+- Hook `PostToolUse` je definiran v `.codex/hooks.json`.
+- Skripta `.codex/hooks/lint-changed.mjs` samodejno zažene
+  ESLint za spremenjene datoteke JavaScript in TypeScript
+  po uporabi orodja `apply_patch`.
+- Codex zaženi iz korena repozitorija z ukazom
+  `codex --strict-config -c features.code_mode=false`.
+- Ob spremembi definicije hooka ga ponovno preglej in potrdi
+  z ukazom `/hooks`.
+- Hook ne nadomešča obveznega izvajanja `pnpm lint` in `pnpm test`.
+
+### Omejitve in preverjanje
+
+- Samodejni zagon hooka je bil uspešno preverjen na Windows
+  z neposrednim orodjem `apply_patch`.
+- Hook ne pokriva sprememb prek PowerShella ali zunanjih urejevalnikov.
+- Pravila nevarnih ukazov so bila preverjena z `codex execpolicy check`,
+  vendar ne pokrivajo vseh možnih oblik ukazov.
+- Agent je prepoznal prepoved branja občutljivih datotek,
+  dejanska tehnična zavrnitev branja pa ni bila praktično preverjena.
+
+## MCP strežnik
+
+- Projekt uporablja Playwright MCP (`@playwright/mcp@0.0.86`)
+  za preverjanje spletnega uporabniškega vmesnika.
+- Konfiguracija je v `.codex/config.toml` in ne vsebuje skrivnosti.
+- Brskalnik se izvaja v izoliranem načinu brez grafičnega vmesnika.
+- Za uporabo MCP orodij, ki zahtevajo odobritev, zaženi Codex z:
+  `codex --strict-config -c features.code_mode=false -c 'approval_policy="on-request"'`.
+- Odobri samo posamezne potrebne klice MCP orodij.
+- Privzeta varnostna politika ostaja `approval_policy = "never"`.
+- Povezava in uporaba strežnika sta bili uspešno preverjeni
+  na nameščeni aplikaciji PrvihXI.
+- Uporabljena orodja: `browser_navigate`, `browser_snapshot`,
+  `browser_wait_for` in `browser_console_messages`.
+- Začasne datoteke v `.playwright-mcp/` niso del repozitorija.

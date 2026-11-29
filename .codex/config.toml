@@ -1,0 +1,33 @@
+# Varnostne nastavitve agenta
+default_permissions = "prvihxi"
+approval_policy = "never"
+
+[features]
+hooks = true
+
+[windows]
+sandbox = "elevated"
+
+[permissions.prvihxi]
+extends = ":workspace"
+
+[permissions.prvihxi.network]
+enabled = false
+
+[permissions.prvihxi.filesystem]
+glob_scan_max_depth = 8
+
+[permissions.prvihxi.filesystem.":workspace_roots"]
+".env" = "deny"
+".env.*" = "deny"
+"*.pem" = "deny"
+"*.key" = "deny"
+"**/.env" = "deny"
+"**/.env.*" = "deny"
+"**/*.pem" = "deny"
+"**/*.key" = "deny"
+
+# MCP strežnik za preverjanje spletnega uporabniškega vmesnika
+[mcp_servers.playwright]
+command = "cmd.exe"
+args = ["/c", "npx", "-y", "@playwright/mcp@0.0.86", "--headless", "--isolated"]
