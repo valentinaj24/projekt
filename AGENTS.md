@@ -104,3 +104,19 @@ Pred implementacijo nove funkcionalnosti preberi pripadajočo uporabniško zgodb
   vendar ne pokrivajo vseh možnih oblik ukazov.
 - Agent je prepoznal prepoved branja občutljivih datotek,
   dejanska tehnična zavrnitev branja pa ni bila praktično preverjena.
+
+## MCP strežnik
+
+- Projekt uporablja Playwright MCP (`@playwright/mcp@0.0.86`)
+  za preverjanje spletnega uporabniškega vmesnika.
+- Konfiguracija je v `.codex/config.toml` in ne vsebuje skrivnosti.
+- Brskalnik se izvaja v izoliranem načinu brez grafičnega vmesnika.
+- Za uporabo MCP orodij, ki zahtevajo odobritev, zaženi Codex z:
+  `codex --strict-config -c features.code_mode=false -c 'approval_policy="on-request"'`.
+- Odobri samo posamezne potrebne klice MCP orodij.
+- Privzeta varnostna politika ostaja `approval_policy = "never"`.
+- Povezava in uporaba strežnika sta bili uspešno preverjeni
+  na nameščeni aplikaciji PrvihXI.
+- Uporabljena orodja: `browser_navigate`, `browser_snapshot`,
+  `browser_wait_for` in `browser_console_messages`.
+- Začasne datoteke v `.playwright-mcp/` niso del repozitorija.

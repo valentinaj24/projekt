@@ -46,3 +46,6 @@ Thumbs.db
 .claude/
 .windsurf/
 skills-lock.json
+
+# Začasne datoteke Playwright MCP
+.playwright-mcp/
