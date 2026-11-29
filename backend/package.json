@@ -9,6 +9,7 @@
     "./db": "./src/db.ts",
     "./auth": "./src/auth.ts",
     "./mostvo": "./src/mostvo.ts",
+    "./nogometasi-baza": "./src/nogometasi-baza.ts",
     "./postava-baza": "./src/postava-baza.ts",
     "./prestop-baza": "./src/prestop-baza.ts",
     "./tekma-baza": "./src/tekma-baza.ts"

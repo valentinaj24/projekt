@@ -4,41 +4,44 @@ Naloge izvedi v navedenem zaporedju po potrditvi tega seznama. Posamezno nalogo 
 
 Delaj v ločeni veji po [AGENTS.md](../../../AGENTS.md). Uporabi obstoječo shemo, seje in preverjanje vlog. Delo poteka brez sprememb migracij, konfiguracije avtentikacije in avtorizacije, CI/CD, okolja ali Dockerja ter brez novih odvisnosti. Ohrani lokalne spremembe v `docker-compose.yml` in se izogni dostopu do skrivnosti. Dokončanje US-05 in implementacija US-06 sta zunaj obsega.
 
-- [ ] **T01 – Normaliziraj parametre ter dodaj filtre in iskanje.** V čistem domenskem modulu definiraj tipe vrstic in parametrov, preveri enojne vrednosti parametrov ter uporabi obstoječe ID-je klubov in dovoljene pozicije.
+- [x] **T01 – Normaliziraj parametre ter dodaj filtre in iskanje.** V čistem domenskem modulu definiraj tipe vrstic in parametrov, preveri enojne vrednosti parametrov ter uporabi obstoječe ID-je klubov in dovoljene pozicije.
   - **Datoteke** · `backend/src/nogometasi.ts`
   - **Odvisnosti** · Potrditev tega seznama nalog.
   - **Merila** · KS-02, KS-03. Aktivni pogoji se seštevajo z logičnim IN. Zgornja cena je vključujoča, decimalna vejica in pika sta veljavni. Po obrezovanju in normalizaciji NFC vsaj dva znaka sprožita iskanje podniza priimka brez razlikovanja velikosti črk in z ohranjenimi šumniki. Neveljavni ali ponovljeni parametri uporabijo privzeto vedenje.
   - **Preverjanje** · Izvedi primere iz T04 za veljavne in neveljavne parametre ter kombinirane pogoje.
 
-- [ ] **T02 – Izračunaj skupne točke in formo.** Pripravi čisto funkcijo, ki za vse nogometaše združi podatke o izbranih krogih in nastopih s potrjenih tekem.
+- [x] **T02 – Izračunaj skupne točke in formo.** Pripravi čisto funkcijo, ki za vse nogometaše združi podatke o izbranih krogih in nastopih s potrjenih tekem.
   - **Datoteke** · `backend/src/nogometasi.ts`
   - **Odvisnosti** · T01.
   - **Merila** · KS-05, KS-12. Skupne točke vključijo potrjene tekme tudi iz še odprtih krogov. Forma je vsota točk v oknu največ petih zaključenih krogov, deljena s številom krogov v oknu. Vsota upošteva več nastopov v istem krogu in negativne točke. Manjkajoče točke prispevajo 0, izbran krog ostane v imenovalcu, pri praznem oknu je forma 0.
   - **Preverjanje** · Izvedi izračunske primere iz T04 in primerjaj ročno izračunane vrednosti v T06.
+  - **Stanje** · Enotski testi in primerjava izračunov s pričakovanimi vrednostmi pri T06 so uspeli.
 
-- [ ] **T03 – Razvrsti zadetke in izračunaj trenutno stran.** Razvrsti ves filtrirani nabor in nato izreži največ 25 vrstic. Vrni število zadetkov, trenutno stran in število strani.
+- [x] **T03 – Razvrsti zadetke in izračunaj trenutno stran.** Razvrsti ves filtrirani nabor in nato izreži največ 25 vrstic. Vrni število zadetkov, trenutno stran in število strani.
   - **Datoteke** · `backend/src/nogometasi.ts`
   - **Odvisnosti** · T02.
   - **Merila** · KS-06, KS-07. Cena, skupne točke in nezaokrožena forma podpirajo obe smeri. Privzeto veljajo skupne točke padajoče, izenačenja razrešijo priimek, ime in ID. Neveljavna stran pomeni prvo, previsoka zadnjo obstoječo. Prazni zadetki vrnejo prazen seznam brez naslednje strani.
   - **Preverjanje** · Izvedi primere razvrščanja, izenačenj in meja strani iz T04.
 
-- [ ] **T04 – Dodaj domenske enotske teste.** Uporabi Vitest z vzorcem `describe`, `it` in `expect` ter slovenskimi opisi testov.
+- [x] **T04 – Dodaj domenske enotske teste.** Uporabi Vitest z vzorcem `describe`, `it` in `expect` ter slovenskimi opisi testov.
   - **Datoteke** · `backend/src/nogometasi.test.ts`
   - **Odvisnosti** · T03.
   - **Merila** · KS-02, KS-03, KS-05, KS-06, KS-07, KS-12. Testi brez baze pokrijejo posamezne in kombinirane filtre, cenovno mejo, prazne, ponovljene in neveljavne parametre, eno- in dvoznakovno iskanje, šumnike, velike črke in zadetek samo v imenu. Pokrijejo okna z 0, manj kot 5 in 5 izbranimi krogi, manjkajoče točke, ničelne in negativne vrednosti, več nastopov v krogu, obe smeri vseh treh meril, izenačenja ter nabore z 0, 25, 26 in 51 zadetki.
   - **Preverjanje** · Iz korena zaženi `pnpm --filter backend test`.
 
-- [ ] **T05 – Poveži domensko logiko s Prismo.** Dodaj ločen strežniški izvoz. Nogometaše, klube, zaključene kroge in nastope preberi z množičnimi poizvedbami s ciljnim `select` v bralni transakciji `RepeatableRead`. Pretvori ceno pri branju in jo z mejo primerjaj v desetinkah milijona.
+- [x] **T05 – Poveži domensko logiko s Prismo.** Dodaj ločen strežniški izvoz. Nogometaše, klube, zaključene kroge in nastope preberi z množičnimi poizvedbami s ciljnim `select` v bralni transakciji `RepeatableRead`. Pretvori ceno pri branju in jo z mejo primerjaj v desetinkah milijona.
   - **Datoteke** · `backend/src/nogometasi-baza.ts`, `backend/package.json`
   - **Odvisnosti** · T04.
   - **Merila** · KS-04, KS-05, KS-12. Krog ima vsaj eno tekmo in vse so potrjene (`some` in `every`). Izberi največ pet zaključenih krogov po številki padajoče neodvisno od filtrov. Za točke beri potrjene tekme z vrednostjo `tocke`; ohrani igralce brez nastopov. Strežniški izvoz vrne trenutno stran, klube, parametre in podatke o ostranjevanju.
   - **Preverjanje** · Preglej projekcije, pogoje, izolacijo in paketni izvoz ter izvedi T06.
+  - **Stanje** · Preverjanje tipov in izvedba poizvedb prek strežniškega izvoza nad testnim PostgreSQL sta uspela.
 
-- [ ] **T06 – Preveri branje na testnem PostgreSQL.** Uporabi pripravljeno lokalno testno okolje z obstoječo shemo in znanimi testnimi podatki.
+- [x] **T06 – Preveri branje na testnem PostgreSQL.** Uporabi pripravljeno lokalno testno okolje z obstoječo shemo in znanimi testnimi podatki.
   - **Datoteke** · `backend/src/nogometasi-baza.ts` (predmet preverjanja).
   - **Odvisnosti** · T05 in pripravljena testna baza.
   - **Merila** · KS-05, KS-12. Prazen ali delno potrjen krog izpade iz forme, potrjena tekma delnega kroga prispeva k skupnim točkam, nepotrjena tekma z vpisanimi točkami pa izpade iz obeh izračunov. Pri več kot petih zaključenih krogih se uporabi pravih pet po številki. Krog z vsemi potrjenimi tekmami se upošteva tudi pri `obracunan = false`.
   - **Preverjanje** · Primerjaj rezultat strežniškega izvoza z ročnim seštevkom in povprečjem za zapise z negativnimi ali manjkajočimi točkami. S sezonsko količino zapisov izmeri čas branja in velikost prebranih podatkov.
+  - **Stanje** · Ročni preizkus je potrdil vrednosti 33 in 2,0 ter 0 in 0,0. Meritve so zabeležene v [poročilu T06](t06-preverjanje.md#dejanski-rezultat).
 
 - [ ] **T07 – Dodaj strežniško pot s preverjanjem dostopa.** Na `/nogometasi` uporabi obstoječi `zahtevajUporabnika()` in preveri vlogo pred branjem kataloga. Poveži `searchParams` s strežniškim izvozom.
   - **Datoteke** · `frontend/src/app/nogometasi/page.tsx`
