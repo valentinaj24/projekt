@@ -74,3 +74,33 @@ Pred implementacijo nove funkcionalnosti preberi pripadajočo uporabniško zgodb
 - Delaj v ločeni veji in ne potiskaj sprememb neposredno na `main`.
 - Spremembe se združujejo prek pull requesta.
 - Ohrani uspešno izvajanje obstoječega CI/CD cevovoda. Opravila `lint`, `build` in `test` so obvezna preverjanja za `main`.
+
+## Varnostne nastavitve in avtomatizacija agenta
+
+- Projektna konfiguracija Codex CLI je v `.codex/config.toml`.
+- Profil `prvihxi` omejuje dostop do datotek `.env`, `.env.*`,
+  `*.pem` in `*.key` ter onemogoča omrežni dostop v peskovniku.
+- Politika `approval_policy = "never"` preprečuje zahteve
+  za razširitev dovoljenj.
+- Pravila v `.codex/rules/default.rules` prepovedujejo določene
+  nevarne ukaze, kot so `rm -rf`, `git push --force` in
+  `git reset --hard`.
+- Hook `PostToolUse` je definiran v `.codex/hooks.json`.
+- Skripta `.codex/hooks/lint-changed.mjs` samodejno zažene
+  ESLint za spremenjene datoteke JavaScript in TypeScript
+  po uporabi orodja `apply_patch`.
+- Codex zaženi iz korena repozitorija z ukazom
+  `codex --strict-config -c features.code_mode=false`.
+- Ob spremembi definicije hooka ga ponovno preglej in potrdi
+  z ukazom `/hooks`.
+- Hook ne nadomešča obveznega izvajanja `pnpm lint` in `pnpm test`.
+
+### Omejitve in preverjanje
+
+- Samodejni zagon hooka je bil uspešno preverjen na Windows
+  z neposrednim orodjem `apply_patch`.
+- Hook ne pokriva sprememb prek PowerShella ali zunanjih urejevalnikov.
+- Pravila nevarnih ukazov so bila preverjena z `codex execpolicy check`,
+  vendar ne pokrivajo vseh možnih oblik ukazov.
+- Agent je prepoznal prepoved branja občutljivih datotek,
+  dejanska tehnična zavrnitev branja pa ni bila praktično preverjena.
