@@ -58,6 +58,7 @@ Pred implementacijo nove funkcionalnosti preberi pripadajočo uporabniško zgodb
 ## 6. Preverjanje kakovosti
 
 - Pred oddajo sprememb samostojno izvedi `pnpm lint` in `pnpm test`. Pri spremembah aplikacijske kode izvedi tudi `pnpm build`.
+- Če testi ali moduli, ki jih uvažajo, potrebujejo generirani Prisma Client, v čistem okolju CI po namestitvi odvisnosti in pred testi zaženi `pnpm db:generate`. Za generiranje uporabi neobčutljiv nadomestni `DATABASE_URL`. Privzeti testi naj ostanejo izvedljivi brez povezave z bazo.
 - Odpravi napake, ki jih povzročijo tvoje spremembe, in ponovi potrebna preverjanja. Ob oddaji poročaj o izidih in navedi konkretno oviro za vsako neizvedeno preverjanje.
 - Ne izključuj testov in ne spreminjaj pravil linterja zgolj zato, da preverjanja uspejo.
 - Če gradnja ali zagon aplikacije potrebuje zaščiteni `.env`, uporabi neodvisna preverjanja, ki so izvedljiva v peskovniku. Gradnjo ali zagon nato izvede uporabnik lokalno. Njegov izid zabeleži ločeno od preverjanj agenta.
