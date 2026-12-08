@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { IMENA_POZICIJ, zapisiMio } from "backend";
 import type { naloziNogometase } from "backend/nogometasi-baza";
+import OznakaStatusaNogometasa from "../../components/OznakaStatusaNogometasa";
 
 type Podatki = Awaited<ReturnType<typeof naloziNogometase>>;
 type Parametri = Podatki["parametri"];
@@ -103,7 +104,12 @@ export default function SeznamNogometasev({ podatki }: { podatki: Podatki }) {
             <tbody className="divide-y divide-rob">
               {vrstice.map((nogometas) => (
                 <tr key={nogometas.id}>
-                  <th scope="row" className="px-4 py-3 font-medium">{nogometas.ime} {nogometas.priimek}</th>
+                  <th scope="row" className="px-4 py-3 font-medium">
+                    <div className="flex flex-wrap items-start gap-2">
+                      <span>{nogometas.ime} {nogometas.priimek}</span>
+                      <OznakaStatusaNogometasa status={nogometas.status} opombaStatusa={nogometas.opombaStatusa} />
+                    </div>
+                  </th>
                   <td className="px-4 py-3">{nogometas.klub}</td>
                   <td className="px-4 py-3">{nogometas.pozicija}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{zapisiMio(nogometas.cena)} mio</td>

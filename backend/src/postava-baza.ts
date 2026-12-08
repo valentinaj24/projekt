@@ -2,6 +2,7 @@ import { prisma } from "./db";
 import { jeRokPotekel, preveriRok } from "./krog";
 import { preveriPostavo, privzetaPostava, type IgralecVPostavi } from "./postava";
 import type { Pozicija } from "./pravila";
+import type { StatusNogometasa } from "./status-nogometasa";
 
 export type MestoVPostavi = {
   nogometasId: string;
@@ -63,7 +64,8 @@ export type IgralecNaPostavi = IgralecVPostavi & {
   priimek: string;
   kratica: string;
   cena: number;
-  poskodovan: boolean;
+  status: StatusNogometasa;
+  opombaStatusa: string | null;
 };
 
 export async function naloziPostavo(uporabnikId: string, stevilkaKroga?: number) {
@@ -124,7 +126,8 @@ export async function naloziPostavo(uporabnikId: string, stevilkaKroga?: number)
       priimek: n.priimek,
       kratica: n.klub.kratica,
       cena: Number(n.cena),
-      poskodovan: n.status !== "na_voljo",
+      status: n.status,
+      opombaStatusa: n.opombaStatusa,
     };
   });
 

@@ -12,7 +12,7 @@ const KLUBI = [{ id: "a" }, { id: "b" }];
 function igralec(id: string, podatki: Partial<VrsticaNogometasa> = {}): VrsticaNogometasa {
   return {
     id, ime: "Jan", priimek: "Možič", klubId: "a", klub: "Klub A", pozicija: "OB",
-    cena: 7.1, skupneTocke: 0, forma: 0, ...podatki,
+    cena: 7.1, status: "na_voljo", opombaStatusa: null, skupneTocke: 0, forma: 0, ...podatki,
   };
 }
 

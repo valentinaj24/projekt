@@ -114,6 +114,7 @@ model Nogometas {
   pozicija  Pozicija
   cena      Decimal           @db.Decimal(4, 1) // v mio, npr. 7.5
   status    StatusNogometasa  @default(na_voljo)
+  opombaStatusa String?       @db.VarChar(100)
   zunanjiId Int?              @unique @map("zunanji_id") // ID v zunanjem API-ju
   mostva    MostvoNogometas[]
   postave   Postava[]

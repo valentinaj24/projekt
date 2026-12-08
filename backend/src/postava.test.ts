@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { opisFormacije, preveriPostavo, privzetaPostava, type IgralecVPostavi } from "./postava";
+import { opisFormacije, opozorilaZacetnePostave, preveriPostavo, privzetaPostava, type IgralecVPostavi } from "./postava";
+
+describe("opozorila začetne postave", () => {
+  it("vrne obe opozorili po mestih in izpusti klop ter igralce na voljo", () => {
+    const igralci = [
+      { mesto: 12, status: "poskodovan" },
+      { mesto: 11, status: "kaznovan" },
+      { mesto: 2, status: "na_voljo" },
+      { mesto: 1, status: "poskodovan" },
+    ] as const;
+    expect(opozorilaZacetnePostave(igralci)).toEqual([igralci[3], igralci[1]]);
+  });
+});
 import type { Pozicija } from "./pravila";
 
 function igralec(id: string, pozicija: Pozicija, mesto: number, kapetan = false): IgralecVPostavi {

@@ -1,5 +1,6 @@
 import type { Pozicija } from "backend";
 import type { IgralecNaPostavi } from "backend/postava-baza";
+import OznakaStatusaNogometasa from "./OznakaStatusaNogometasa";
 
 const VRSTICE: Pozicija[] = ["NA", "VE", "OB", "VR"];
 const OZNAKE_KLOPI = ["R", "1.", "2.", "3."];
@@ -92,15 +93,6 @@ function Igralec({
             C
           </span>
         )}
-        {igralec.poskodovan && (
-          <span
-            className="absolute -top-1 -left-1 flex size-5 items-center justify-center rounded-full bg-napaka text-[11px] text-white"
-            title="Poškodovan ali kaznovan"
-            aria-hidden="true"
-          >
-            !
-          </span>
-        )}
       </span>
       <span
         className={`mt-1 max-w-full truncate rounded-sm px-1 text-xs leading-5 ${
@@ -113,27 +105,27 @@ function Igralec({
     </>
   );
 
-  const opis = `${igralec.ime} ${igralec.priimek}, ${igralec.pozicija}${igralec.kapetan ? ", kapetan" : ""}${igralec.poskodovan ? ", poškodovan" : ""}`;
-
-  if (!onKlik)
-    return (
-      <div className="flex flex-col items-center">
-        <span className="sr-only">{opis}</span>
-        <span aria-hidden="true" className="flex flex-col items-center">
-          {vsebina}
-        </span>
-      </div>
-    );
+  const opis = `${igralec.ime} ${igralec.priimek}, ${igralec.pozicija}${igralec.kapetan ? ", kapetan" : ""}`;
 
   return (
-    <button
-      type="button"
-      onClick={() => onKlik(igralec.id)}
-      aria-pressed={izbran}
-      aria-label={opis}
-      className="flex w-full flex-col items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
-    >
-      {vsebina}
-    </button>
+    <div className="flex w-full min-w-0 flex-col items-center gap-1">
+      {onKlik ? (
+        <button
+          type="button"
+          onClick={() => onKlik(igralec.id)}
+          aria-pressed={izbran}
+          aria-label={opis}
+          className="flex w-full flex-col items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+        >
+          {vsebina}
+        </button>
+      ) : (
+        <>
+          <span className="sr-only">{opis}</span>
+          <span aria-hidden="true" className="flex w-full flex-col items-center">{vsebina}</span>
+        </>
+      )}
+      <OznakaStatusaNogometasa status={igralec.status} opombaStatusa={igralec.opombaStatusa} kompaktna />
+    </div>
   );
 }
