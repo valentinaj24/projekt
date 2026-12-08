@@ -11,6 +11,7 @@ Projekt uporablja pnpm workspace, Next.js (App Router in Server Actions), React,
 - `frontend/` vsebuje poti in Server Actions v `src/app/`, skupne komponente v `src/components/` ter pomožne funkcije v `src/lib/`.
 - `backend/` vsebuje poslovno logiko, dostop do baze in strežniško konfiguracijo Better Auth.
 - `backend/prisma/` vsebuje shemo PostgreSQL, migracije in seed.
+- `mcp-server/` je lokalni paket `@prvihxi/mcp-server`. V `src/` so vstopna točka `stdio`, orodja, sheme, statični vir in HTTP odjemalec. `test/` vsebuje teste odjemalca in protokola, `dist/` pa izhod gradnje.
 - `docs/` vsebuje zasnovo, funkcionalni obseg, podatkovni model, arhitekturo, uporabniške zgodbe in wireframe.
 - `docs/adr/` vsebuje arhitekturne odločitve.
 - `.github/workflows/` vsebuje GitHub Actions konfiguracijo CI/CD.
@@ -26,12 +27,14 @@ Uporabljaj **Node.js 22** in **pnpm 12.21.0**, skladno s CI. Ukaze izvajaj iz ko
 | Generiranje Prisma Clienta | `pnpm db:generate` |
 | Razvojni zagon aplikacije | `pnpm dev` |
 | Gradnja aplikacije | `pnpm build` |
-| Lint obeh paketov | `pnpm lint` |
+| ESLint frontenda in backenda ter preverjanje tipov MCP | `pnpm lint` |
 | Lint frontenda | `pnpm exec eslint frontend` |
 | Lint backenda | `pnpm exec eslint backend` |
-| Testi obeh paketov | `pnpm test` |
+| Testi vseh treh paketov | `pnpm test` |
 | Testi frontenda | `pnpm --filter frontend test` |
 | Testi backenda | `pnpm --filter backend test` |
+| Gradnja MCP | `pnpm --filter @prvihxi/mcp-server build` |
+| Gradnja in testi MCP | `pnpm --filter @prvihxi/mcp-server test` |
 
 Lokalni zagon predvideva pripravljeno okolje in podatkovno bazo z obstoječo shemo. Upoštevaj omejitve v razdelku 7.
 
@@ -46,6 +49,8 @@ Lokalni zagon predvideva pripravljeno okolje in podatkovno bazo z obstoječo she
 
 Pred implementacijo nove funkcionalnosti preberi pripadajočo uporabniško zgodbo s kriteriji sprejemljivosti, funkcionalni obseg in arhitekturo. Za spremembe podatkov preberi tudi podatkovni model, za spremembe vmesnika pa pripadajoče wireframe. Pred arhitekturno spremembo preberi opis arhitekture in vse ADR-je, na katere sprememba vpliva.
 
+Pri specifikacijsko vodenem razvoju sledi zaporedju `spec.md` → `plan.md` → `tasks.md` → implementacija → preverjanje. Specifikacijo, načrt in naloge potrdi z uporabnikom pred prehodom v naslednjo fazo. Dogovorjene faze izvedbe potrjuj sproti in skupaj preglej dokaze za kriterije sprejemljivosti.
+
 ## 5. Konvencije kodiranja
 
 - Ohrani strogi TypeScript in strukturo obstoječih modulov. Uporabljaj `camelCase` za funkcije in spremenljivke, `PascalCase` za tipe in komponente ter `UPPER_SNAKE_CASE` za konstante.
@@ -53,11 +58,13 @@ Pred implementacijo nove funkcionalnosti preberi pripadajočo uporabniško zgodb
 - Poimenuj datoteke komponent po komponentah, na primer `UrejanjePostave.tsx`. Pri poteh uporabljaj konvencije App Routerja, na primer `page.tsx`, `layout.tsx` in `actions.ts` ob pripadajoči poti.
 - Poslovna pravila umeščaj v `backend/src/`. Ohrani glavni izvoz `backend` primeren za uporabo v brskalniku. Za podatkovno bazo in avtentikacijo uporabljaj ločene strežniške izvoze.
 - V Server Actions preveri sejo, zahtevano vlogo in obliko vhodnih podatkov. Uporabi obstoječe funkcije iz `frontend/src/lib/seja.ts`, poslovno validacijo prepusti backendu in po uspešnem zapisu po potrebi pokliči `revalidatePath`.
-- Teste piši z Vitestom v datotekah `*.test.ts` ob pripadajočih modulih. Sledi obstoječemu vzorcu `describe`, `it` in `expect`.
+- V zaščitenih Route Handlers preveri sejo in zahtevano vlogo, pri uredniškem zapisu pa tudi izvor zahteve. Preveri parametre poti in poizvedbe ter tip in obliko telesa pred poslovno validacijo v backendu. Uporabi ustrezne kode HTTP: 200 za uspeh, 400 za neveljaven vnos, 401 brez seje, 403 za zavrnjen dostop, 404 za manjkajoč zapis in 500 za nepričakovano napako brez razkrivanja podrobnosti.
+- Teste aplikacije piši z Vitestom v datotekah `*.test.ts` ob modulih. Sledi vzorcu `describe`, `it` in `expect`. Za MCP uporabi `node:test` v `mcp-server/test/*.test.mjs`, nadomestni HTTP API in po potrebi dejanski podproces `stdio`.
 
 ## 6. Preverjanje kakovosti
 
 - Pred oddajo sprememb samostojno izvedi `pnpm lint` in `pnpm test`. Pri spremembah aplikacijske kode izvedi tudi `pnpm build`.
+- Ob spremembah paketa MCP izvedi `pnpm --filter @prvihxi/mcp-server build`.
 - Če testi ali moduli, ki jih uvažajo, potrebujejo generirani Prisma Client, v čistem okolju CI po namestitvi odvisnosti in pred testi zaženi `pnpm db:generate`. Za generiranje uporabi neobčutljiv nadomestni `DATABASE_URL`. Privzeti testi naj ostanejo izvedljivi brez povezave z bazo.
 - Odpravi napake, ki jih povzročijo tvoje spremembe, in ponovi potrebna preverjanja. Ob oddaji poročaj o izidih in navedi konkretno oviro za vsako neizvedeno preverjanje.
 - Ne izključuj testov in ne spreminjaj pravil linterja zgolj zato, da preverjanja uspejo.
@@ -92,9 +99,7 @@ Pred implementacijo nove funkcionalnosti preberi pripadajočo uporabniško zgodb
   nevarne ukaze, kot so `rm -rf`, `git push --force` in
   `git reset --hard`.
 - Hook `PostToolUse` je definiran v `.codex/hooks.json`.
-- Skripta `.codex/hooks/lint-changed.mjs` samodejno zažene
-  ESLint za spremenjene datoteke JavaScript in TypeScript
-  po uporabi orodja `apply_patch`.
+- Skripta `.codex/hooks/lint-changed.mjs` po `apply_patch` zažene ESLint samo za spremenjene datoteke JavaScript in TypeScript v `frontend/` in `backend/`.
 - Codex zaženi iz korena repozitorija z ukazom
   `codex --strict-config -c features.code_mode=false`.
 - Ob spremembi definicije hooka ga ponovno preglej in potrdi
@@ -111,7 +116,7 @@ Pred implementacijo nove funkcionalnosti preberi pripadajočo uporabniško zgodb
 - Agent je prepoznal prepoved branja občutljivih datotek,
   dejanska tehnična zavrnitev branja pa ni bila praktično preverjena.
 
-## MCP strežnik
+## Playwright MCP
 
 - Projekt uporablja Playwright MCP (`@playwright/mcp@0.0.86`)
   za preverjanje spletnega uporabniškega vmesnika.
@@ -126,3 +131,13 @@ Pred implementacijo nove funkcionalnosti preberi pripadajočo uporabniško zgodb
 - Uporabljena orodja: `browser_navigate`, `browser_snapshot`,
   `browser_wait_for` in `browser_console_messages`.
 - Začasne datoteke v `.playwright-mcp/` niso del repozitorija.
+
+## Lastni MCP strežnik PrvihXI
+
+- Pri razvoju funkcionalnosti s skillom `add-feature` preveri pogodbo uredniškega API-ja ter orodja in sheme MCP. Pri uporabi `write-tests` upoštevaj, da korenski testni ukaz zajema tri pakete in da testi MCP uporabljajo zgrajene module, lokalni nadomestni API in izmišljene poverilnice.
+- Codex zažene lokalni proces prek `stdio`. MCP dostopa do aplikacije izključno prek HTTP(S) API-ja. Dostop do baze, avtorizacija in poslovna pravila so odgovornost aplikacije.
+- `search_players` poišče nogometaše, `get_player_status` prebere status in opombo, `update_player_status` ju spremeni. Statični vir `prvihxi://model/nogometas` opisuje podatkovni model in je dostopen brez prijave.
+- Za podatkovne klice uporabi odobren namenski račun z vlogo `urednik`. Uporabnik ob zagonu nastavi izvor in poverilnice procesa. Skrivnosti in sejni piškotki ne sodijo v konfiguracijo, pogovor ali izpise.
+- Pred vsakim zapisom, tudi povrnitvijo, pridobi izrecno odobritev za cilj, ID in vrednosti. Za zahtevano odobritev klica uporabi začasno sejo `on-request` in odobri posamezni klic. Produkcijski preizkus zahteva posebno izrecno potrditev.
+- Pred testnim zapisom prek strežniške povezave aplikacije preveri `current_database()` in `current_schema()` namenske testne baze. Preberi začetni status in opombo, shrani neobčutljiv posnetek in določi povrnitev. Po zapisu in povrnitvi vrednosti znova preberi. Ob nejasnem izidu najprej preveri stanje.
+- [Navodila za zagon in primer zapisa s povrnitvijo](mcp-server/README.md)

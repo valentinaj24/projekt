@@ -9,9 +9,12 @@ Menedžer v okviru proračuna sestavi moštvo iz resničnih nogometašev Prve li
 | Področje | Tehnologije |
 |---|---|
 | Frontend | Next.js (App Router), React, TypeScript, Tailwind CSS |
-| Backend | Next.js Server Actions, Node.js, TypeScript, worker z `node-cron` |
+| Backend | Next.js Server Actions in Route Handlers (REST API), Node.js, TypeScript, worker z `node-cron` |
 | Podatkovna baza | PostgreSQL, Prisma ORM |
 | Avtentikacija | Better Auth (e-pošta in geslo, seje v bazi) |
+| Lokalni MCP strežnik | Node.js 22, TypeScript, uradni MCP SDK, Zod, prenos prek `stdio` |
+| Preverjanje | ESLint in TypeScript, Vitest s pokritostjo V8, `node:test` za MCP |
+| CI/CD | GitHub Actions, GitHub Container Registry (GHCR), Render |
 | Zunanje storitve | API-Football, SMTP (lokalno Mailpit) |
 | Lokalni razvoj | Docker Desktop, Node.js, pnpm, Git in GitHub |
 
@@ -21,15 +24,19 @@ Menedžer v okviru proračuna sestavi moštvo iz resničnih nogometašev Prve li
 projekt/
 ├── frontend/   # Next.js aplikacija (uporabniški vmesnik in Server Actions)
 ├── backend/    # poslovna logika, dostop do baze (Prisma) in worker
-└── docs/       # dokumentacija projekta
+├── mcp-server/ # lokalni MCP strežnik, HTTP odjemalec in testi protokola
+├── docs/       # dokumentacija, ADR-ji in specifikacije v specs/
+├── .agents/    # projektni veščini za funkcionalnosti in teste
+├── .codex/     # projektne nastavitve agenta, pravila, hook in MCP
+└── .github/workflows/ # CI/CD
 ```
 
 ## Lokalni zagon
 
 ### Predpogoji
 
-- [Node.js](https://nodejs.org) 20.9 ali novejši (priporočen je 24 LTS)
-- [pnpm](https://pnpm.io): `npm install -g pnpm` ali `brew install pnpm`
+- [Node.js](https://nodejs.org) 22
+- [pnpm](https://pnpm.io) 12.21.0 (`npm install -g pnpm@12.21.0`)
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/), ki mora med razvojem teči
 - Git
 
@@ -37,7 +44,7 @@ projekt/
 
 ```bash
 # 1. kloniraj repozitorij
-git clone https://github.com/WoLfe7z/projekt.git
+git clone https://github.com/valentinaj24/projekt.git
 cd projekt
 
 # 2. nastavitve okolja (v .env zamenjaj BETTER_AUTH_SECRET)
@@ -47,10 +54,11 @@ cp .env.example .env
 docker compose up -d
 
 # 4. namesti odvisnosti
-pnpm install
+pnpm install --frozen-lockfile
 
 # 5. ustvari tabele v bazi in Prisma Client
 pnpm db:migrate
+pnpm db:generate
 
 # 6. dodaj testne podatke (uporabniki, klubi, nogometaši, krogi)
 pnpm db:seed
@@ -71,7 +79,7 @@ Ustvari jih ukaz `pnpm db:seed`. Vsi imajo geslo `geslo1234` in so namenjeni sam
 | `urednik@prvihxi.si` | urednik statistike |
 | `admin@prvihxi.si` | administrator |
 
-Seed ustvari tudi razpored 9 krogov glede na datum zagona: 1. krog je bil prejšnji vikend (rok je že potekel), 2. krog je ta vikend, nato vsak teden en krog. Za svež razpored ponastavi bazo s `pnpm --filter backend exec prisma migrate reset` (izbriše vse podatke) in ponovno zaženi `pnpm db:seed`.
+Seed ustvari tudi razpored 9 krogov glede na datum zagona: 1. krog je bil prejšnji vikend (rok je že potekel), 2. krog je ta vikend, nato vsak teden en krog. Za svež razpored lahko **izključno lokalno razvojno bazo** ponastaviš z ukazom `pnpm --filter backend exec prisma migrate reset` in nato znova zaženeš `pnpm db:seed`. Ponastavitev izbriše vse podatke. Pred ukazom preveri cilj povezave. Produkcijske baze nikoli ne ponastavljaj.
 
 ### Uporabni ukazi
 
@@ -82,14 +90,17 @@ Seed ustvari tudi razpored 9 krogov glede na datum zagona: 1. krog je bil prejš
 | `pnpm db:generate` | ponovno ustvari Prisma Client |
 | `pnpm db:seed` | doda testne uporabnike, klube, nogometaše in razpored 9 krogov (ponovni zagon ne ustvari dvojnikov) |
 | `pnpm db:studio` | odpre pregled baze v brskalniku |
-| `pnpm test` | zažene teste (Vitest) |
+| `pnpm lint` | zažene ESLint za aplikacijo in preveri tipe paketa MCP |
+| `pnpm test` | zažene Vitest za frontend in backend ter `node:test` za MCP |
+| `pnpm --filter @prvihxi/mcp-server build` | zgradi lokalni MCP strežnik |
+| `pnpm --filter @prvihxi/mcp-server test` | zgradi in preizkusi paket MCP |
 | `docker compose down` | ustavi bazo in Mailpit (podatki ostanejo) |
 
 ### Pogoste težave
 
 - **`Module not found: Can't resolve './generated/prisma/client'`**: Prisma Client še ni ustvarjen. Poženi `pnpm db:generate`.
 - **Napaka pri povezavi z bazo (`ECONNREFUSED` ali `Can't reach database server`)**: Docker Desktop ne teče ali baza ni zagnana. Poženi `docker compose up -d`.
-- **`zsh: command not found: pnpm`**: pnpm ni nameščen. Namesti ga z `npm install -g pnpm` ali `brew install pnpm` (pri Homebrew bo morda treba najprej potrditi licenco Xcode: `sudo xcodebuild -license accept`).
+- **`zsh: command not found: pnpm`**: pnpm 12.21.0 namesti z `npm install -g pnpm@12.21.0`.
 
 ## Dokumentacija
 
@@ -120,18 +131,20 @@ https://prvihxi-docker.onrender.com
 
 CI/CD cevovod je implementiran z GitHub Actions in vključuje štiri faze:
 
-- **Lint:** preverjanje kakovosti kode frontenda in backenda.
-- **Build:** generiranje Prisma Clienta, gradnja aplikacije Next.js in priprava produkcijskega artefakta.
-- **Test:** izvajanje avtomatiziranih testov frontenda in backenda z orodjem Vitest ter ustvarjanje poročil o pokritosti kode.
+- **Lint** zažene ESLint za frontend in backend ter `tsc --noEmit` za paket MCP.
+- **Build** generira Prisma Client, zgradi MCP in aplikacijo Next.js ter pripravi in preveri samostojni produkcijski artefakt aplikacije.
+- **Test** generira Prisma Client, zažene Vitest s pokritostjo za frontend in backend ter zgradi in preizkusi MCP, vključno s protokolom `stdio`. Objavi poročili o pokritosti aplikacijskih paketov.
 - **Deploy:** po uspešno zaključenih fazah lint, build in test se ob potisku na vejo `main` prenese artefakt iz faze build, pripravi Docker slika in objavi v GitHub Container Registry (GHCR). Namestitev na Render se samodejno sproži prek Deploy Hooka.
 
 Cevovod se sproži ob pull requestih za vejo `main` in ob potisku sprememb na vejo `main`. Faza deploy se izvaja samo ob potisku na `main`.
+
+Opravila lint, build in test uporabljajo Node.js 22, pnpm 12.21.0 in namestitev iz zaklepne datoteke. MCP strežnik se zažene lokalno iz Codexa. Artefakt za Render vsebuje aplikacijo Next.js z uredniškim HTTP API-jem.
 
 Veja `main` je zaščitena z obveznimi preverjanji `lint`, `build` in `test`, zato združitev pull requesta ni dovoljena, če katero od preverjanj ni uspešno.
 
 ## Agentno programiranje
 
-PrvihXI uporablja OpenAI Codex CLI za delo v terminalu. Agent pregleda projektno dokumentacijo in kodo, pripravi načrt sprememb, izvede dogovorjene naloge in zažene preverjanja v okviru dovoljenj delovnega prostora. Na Windows je bila v tem okolju preverjena različica `codex-cli 0.172.0`. Za projektna preverjanja uporabi Node.js 22 in pnpm 12.21.0, skladno s CI.
+PrvihXI uporablja OpenAI Codex CLI za delo v terminalu. Agent pregleda projektno dokumentacijo in kodo, pripravi načrt sprememb, izvede dogovorjene naloge in zažene preverjanja v okviru dovoljenj delovnega prostora. Preverjeni različici Codex CLI na Windows sta `0.172.0` in `0.174.0`. Za projektna preverjanja uporabi Node.js 22 in pnpm 12.21.0, skladno s CI.
 
 ### Namestitev in zagon
 
@@ -165,9 +178,25 @@ Projekt zažene `@playwright/mcp@0.0.86` z možnostma `--headless` in `--isolate
 2. [`plan.md`](docs/specs/001-iskanje-nogometasev/plan.md) razdeli delo na domensko logiko, branje iz PostgreSQL in strežniški prikaz ter zabeleži potrjene odločitve o formi, iskanju in vrstnem redu.
 3. [`tasks.md`](docs/specs/001-iskanje-nogometasev/tasks.md) razdeli izvedbo na T01–T11. Načrt, naloge in posamezne faze je uporabnica potrdila pred nadaljevanjem. Matrika kriterijev loči ročne potrditve, avtomatizirane teste in pregled kode.
 
-### Rezultati in znane omejitve
+### Rezultati in znane omejitve US-08
 
 - Uspešni so bili `pnpm lint`, preverjanje tipov obeh paketov in vseh 118 testov Vitest, od tega 101 v backendu in 17 v frontendu. Poročilo V8 za module strani `/nogometasi` kaže 100 % pokritost vrstic in 88,9 % pokritost vej.
 - PostgreSQL preizkus T06 v namenski bazi `prvihxi_test` je potrdil 33 točk in formo 2,0 ter 0 točk in formo 0,0. Izmerjeni klic je trajal 29,8 ms in prebral 3.152 od 3.792 nastopov. Ocenjena velikost projekcij v JSON je bila 271.501 B. Prvi ročni vnos prijavnih podatkov je povzročil `P2010` in `28P01`. Uspel je lokalni zagon z obstoječim povezovalnim nizom, pri katerem se je v podprocesu zamenjalo samo ime baze. [Postopek in rezultati T06](docs/specs/001-iskanje-nogometasev/t06-preverjanje.md)
 - Ročni preizkus je potrdil osnovne tokove za menedžerja, zavrnitev urednika in administratorja, preusmeritev neprijavljenega uporabnika, zgodovino brskalnika, vidni fokus in ozek prikaz. Nekateri robni primeri, denimo blokirana seja ter ponastavitev na prvo stran iz druge strani, imajo avtomatizirano potrditev. [Matrika kriterijev](docs/specs/001-iskanje-nogometasev/tasks.md#pregled-kriterijev-t10-in-t11)
 - Uporabnica je lokalno uspešno izvedla produkcijski `pnpm build`, vključno s preverjanjem TypeScript in dinamično potjo `/nogometasi`. Konfiguracija Next.js med gradnjo bere korenski `.env`, zato agent gradnje v omejenem okolju ni izvajal. V peskovniku je bil pri zagonu `tsx` zabeležen tudi `uv_os_get_passwd`, zato je integracijski preizkus potekal v uporabničinem terminalu.
+
+### Specifikacijsko voden razvoj US-09
+
+US-09 uredniku omogoča urejanje statusa in opombe nogometaša. Menedžer vidi status v katalogu in postavi ter povzetek odsotnosti v postavi.
+
+1. Specifikacija določa uredniški potek, prikaz menedžerju in kriterije sprejemljivosti. [Specifikacija](docs/specs/002-status-nogometasa/spec.md)
+2. Načrt opiše aditivno migracijo, skupna poslovna pravila, uredniški zapis in dostopni prikaz. [Tehnični načrt](docs/specs/002-status-nogometasa/plan.md)
+3. Naloge US09-01–US09-12 povežejo izvedbo s preverjanji. Evidenca vključuje uspešen integracijski test v namenski bazi in lokalno produkcijsko gradnjo uporabnice. Osnovni brskalniški tok je bil ročno potrjen. Dodatni scenariji in zagon Playwright MCP so evidentirani kot neizvedeni. [Izvedbene naloge](docs/specs/002-status-nogometasa/tasks.md) · [Brskalniška evidenca](docs/specs/002-status-nogometasa/us09-11-preverjanje-v-brskalniku.md)
+
+### Lastni MCP strežnik PrvihXI
+
+Codex prek `stdio` zažene lokalni paket `@prvihxi/mcp-server`. Strežnik z namenskim računom v vlogi `urednik` dostopa do aplikacije izključno prek HTTP API-ja. Ponuja `search_players`, `get_player_status`, `update_player_status` in statični vir `prvihxi://model/nogometas`. [Navodila za zagon, uporabo in teste](mcp-server/README.md)
+
+Pri MCP-07 so uspeli `pnpm lint`, `pnpm test` in `pnpm build`. Gradnja je izpisala opozorili Better Auth o privzeti skrivnosti in manjkajočem osnovnem URL-ju. Pri poznejšem dokumentacijskem pregledu sta uspela `pnpm lint` in `pnpm test` z 271 uspešnimi testi (147 backend, 108 frontend, 16 MCP) in enim preskočenim integracijskim testom. [Evidenca MCP-07](docs/specs/003-mcp-server/tasks.md#evidenca-mcp-07)
+
+Lokalni preizkus MCP-09 je potrdil iskanje, branje, odobren zapis in obnovitev začetnega statusa ter opombe v namenski bazi. Produkcijski preizkus MCP-10 ni bil izveden. [Specifikacija](docs/specs/003-mcp-server/spec.md) · [Načrt](docs/specs/003-mcp-server/plan.md) · [Naloge in evidenca](docs/specs/003-mcp-server/tasks.md)
