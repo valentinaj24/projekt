@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { jeZacetni, opisFormacije, preveriPostavo } from "backend";
+import { jeZacetni, opisFormacije, opozorilaZacetnePostave, preveriPostavo } from "backend";
 import type { IgralecNaPostavi } from "backend/postava-baza";
-import IgriscePostave from "@/components/IgriscePostave";
-import Napaka from "@/components/Napaka";
-import Odstevanje, { zapisiRok } from "@/components/Odstevanje";
+import IgriscePostave from "../../components/IgriscePostave";
+import Napaka from "../../components/Napaka";
+import Odstevanje, { zapisiRok } from "../../components/Odstevanje";
 import { shraniPostavo } from "./actions";
 
 function podpis(igralci: IgralecNaPostavi[]): string {
@@ -22,12 +22,18 @@ type Props = {
 
 export default function UrejanjePostave({ krogId, rok, zacetniIgralci, shranjena, samoZaBranje }: Props) {
   const router = useRouter();
-  const [igralci, setIgralci] = useState(zacetniIgralci);
+  const [lokalnaPostava, setIgralci] = useState(zacetniIgralci);
   const [izbranId, setIzbranId] = useState<string | null>(null);
   const [napakeStreznika, setNapakeStreznika] = useState<string[]>([]);
   const [sporocilo, setSporocilo] = useState("");
   const [shranjujem, setShranjujem] = useState(false);
 
+  const sveziIgralci = new Map(zacetniIgralci.map((igralec) => [igralec.id, igralec]));
+  const igralci = samoZaBranje ? zacetniIgralci : lokalnaPostava.map((igralec) => {
+    const svezi = sveziIgralci.get(igralec.id);
+    return svezi ? { ...igralec, status: svezi.status, opombaStatusa: svezi.opombaStatusa } : igralec;
+  });
+  const opozorjeni = opozorilaZacetnePostave(igralci);
   const napake = preveriPostavo(igralci);
   const kapetan = igralci.find((i) => i.kapetan);
   const izbran = igralci.find((i) => i.id === izbranId);
@@ -89,6 +95,14 @@ export default function UrejanjePostave({ krogId, rok, zacetniIgralci, shranjena
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
       <div className="max-w-2xl">
+        <div aria-live="polite">
+          {opozorjeni.length > 0 && (
+            <p className="mb-4 rounded-md border border-napaka/40 bg-napaka/5 p-3 text-sm text-napaka">
+              Poškodovani ali kaznovani v začetni enajsterici:{" "}
+              {opozorjeni.map(({ ime, priimek }) => `${ime} ${priimek}`).join(", ")}.
+            </p>
+          )}
+        </div>
         <IgriscePostave igralci={igralci} izbranId={izbranId} onKlik={samoZaBranje ? undefined : klik} />
         {!samoZaBranje && (
           <p className="mt-3 text-sm text-siva" aria-live="polite">
@@ -118,12 +132,6 @@ export default function UrejanjePostave({ krogId, rok, zacetniIgralci, shranjena
             <dd className="font-display text-2xl font-semibold">{kapetan ? kapetan.priimek : "ni izbran"}</dd>
           </div>
         </dl>
-
-        {!samoZaBranje && igralci.some((i) => i.poskodovan && jeZacetni(i.mesto)) && (
-          <p className="rounded-md border border-napaka/40 bg-napaka/5 p-3 text-sm text-napaka">
-            V začetni postavi je poškodovan ali kaznovan igralec. Zamenjaj ga s klopi.
-          </p>
-        )}
 
         {samoZaBranje ? (
           <p className="rounded-md bg-kreda p-3 text-sm">

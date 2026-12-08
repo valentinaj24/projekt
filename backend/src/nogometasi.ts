@@ -1,4 +1,5 @@
 import { IMENA_POZICIJ, type Pozicija } from "./pravila";
+import type { StatusNogometasa } from "./status-nogometasa";
 
 export const NAJVEC_KROGOV_FORME = 5;
 const VELIKOST_STRANI = 25;
@@ -12,6 +13,8 @@ export type NogometasKataloga = {
   klub: string;
   pozicija: Pozicija;
   cena: number;
+  status: StatusNogometasa;
+  opombaStatusa: string | null;
 };
 
 export type VrsticaNogometasa = NogometasKataloga & {

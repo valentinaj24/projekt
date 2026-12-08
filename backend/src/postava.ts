@@ -1,4 +1,5 @@
 import { IMENA_POZICIJ, PRAVILA, type Pozicija } from "./pravila";
+import { jeOpozorilniStatus, type StatusNogometasa } from "./status-nogometasa";
 
 export const ZACETNIH = 11;
 export const PRVO_MESTO_NA_KLOPI = ZACETNIH + 1;
@@ -19,6 +20,13 @@ export type IgralecVPostavi = {
 
 export function jeZacetni(mesto: number): boolean {
   return mesto >= 1 && mesto <= ZACETNIH;
+}
+
+export function opozorilaZacetnePostave<T extends { mesto: number; status: StatusNogometasa }>(
+  igralci: readonly T[],
+): T[] {
+  return igralci.filter(({ mesto, status }) => jeZacetni(mesto) && jeOpozorilniStatus(status))
+    .sort((a, b) => a.mesto - b.mesto);
 }
 
 export function preveriFormacijo(zacetni: IgralecVPostavi[]): string[] {

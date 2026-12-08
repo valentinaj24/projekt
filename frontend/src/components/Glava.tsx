@@ -7,7 +7,10 @@ const POVEZAVE_MENEDZER = [
   { href: "/prestopi", naziv: "Prestopi" },
 ];
 
-const POVEZAVE_UREDNIK = [{ href: "/urednik/tekme", naziv: "Tekme" }];
+const POVEZAVE_UREDNIK = [
+  { href: "/urednik/tekme", naziv: "Tekme" },
+  { href: "/urednik/nogometasi", naziv: "Statusi nogometašev" },
+];
 const POVEZAVA_NOGOMETASI = { href: "/nogometasi", naziv: "Nogometaši" };
 
 export default function Glava({ ime, vloga, aktivna }: { ime: string; vloga?: string; aktivna: string }) {

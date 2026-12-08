@@ -62,6 +62,9 @@ Pred implementacijo nove funkcionalnosti preberi pripadajočo uporabniško zgodb
 - Ne izključuj testov in ne spreminjaj pravil linterja zgolj zato, da preverjanja uspejo.
 - Če gradnja ali zagon aplikacije potrebuje zaščiteni `.env`, uporabi neodvisna preverjanja, ki so izvedljiva v peskovniku. Gradnjo ali zagon nato izvede uporabnik lokalno. Njegov izid zabeleži ločeno od preverjanj agenta.
 - Integracijske teste, ki zapisujejo podatke, izvedi v namenski testni bazi. Pred zapisom s strežniškim preverjanjem potrdi ime baze in pričakovano začetno stanje. V diagnostični izpis vključi fazo, vrsto in kodo napake, brez surove izjeme ali prijavnih podatkov.
+- Pred pripravo namenskih podatkov preveri, ali obstoječi nabor omogoča veljaven uporabniški tok. Začasne zapise označi, pripravo izvedi transakcijsko, kjer je mogoče, in pred spremembo obstoječih vrstic shrani neobčutljiv posnetek za povrnitev. Povrnitev naj deluje tudi po delni pripravi. Po njej preveri začetno stanje.
+- Pred uporabo migracije preveri dejanski cilj povezave, zgodovino migracij in čakajoči SQL. Prazna zgodovina ob obstoječi shemi zahteva pregled skladnosti pred morebitnim `migrate resolve --applied`. Zabeleži šele preverjene predhodne migracije. Pri aditivni migraciji preveri ohranitev podatkov in uvedbo sheme pred kodo, ki bere novo polje.
+- Pri težavah s prijavo najprej primerjaj dejanski izvor aplikacije (protokol, gostitelj in vrata) s konfiguracijo Better Auth. Upoštevaj samodejni prehod razvojnega strežnika na druga vrata. Vsak HTTP 403 se trenutno lahko prikaže kot »Račun je blokiran«. Za diagnozo uporabi izvorno kodo odgovora, brez glav s piškotki ali prijavnih podatkov.
 
 ## 7. Varnost in omejitve
 

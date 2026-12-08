@@ -13,7 +13,7 @@ const podatki: Awaited<ReturnType<typeof naloziNogometase>> = {
   klubi: [{ id: "klub-1", naziv: "Celje" }],
   vrstice: [{
     id: "igralec-1", ime: "Jan", priimek: "Možič", klubId: "klub-1", klub: "Celje",
-    pozicija: "OB", cena: 7.1, skupneTocke: 0, forma: 0,
+    pozicija: "OB", cena: 7.1, status: "na_voljo", opombaStatusa: null, skupneTocke: 0, forma: 0,
   }],
   parametri: { pozicija: "OB", klub: "klub-1", najvisjaCena: 7.1, q: "ož", razvrsti: "cena", smer: "asc", stran: 2 },
   stran: 2,
@@ -68,6 +68,22 @@ describe("dostop do seznama nogometašev", () => {
 });
 
 describe("kontrole seznama nogometašev", () => {
+  it("ob statusu in opombi ohrani točke, formo in parametre naslednje strani", async () => {
+    prijavi("menedzer");
+    vi.mocked(naloziNogometase).mockResolvedValue({
+      ...podatki,
+      vrstice: [{ ...podatki.vrstice[0], status: "kaznovan", opombaStatusa: "En krog",
+        skupneTocke: 19, forma: 4.5 }],
+    });
+    const html = renderToStaticMarkup(await NogometasiStran({ searchParams: Promise.resolve({}) }));
+    expect(html).toContain('aria-label="Kaznovan, opomba"');
+    expect(html).toContain(">En krog</span>");
+    expect(html).toMatch(/>19<.*>4,5</);
+    expect(parametriPovezave(html, "Naslednja stran")).toEqual({
+      ...podatki.parametri, najvisjaCena: "7.1", stran: "3",
+    });
+  });
+
   it("obrazec GET združi filtre in ohrani vrstni red brez številke strani", async () => {
     prijavi("menedzer");
     const html = renderToStaticMarkup(await NogometasiStran({ searchParams: Promise.resolve({}) }));
