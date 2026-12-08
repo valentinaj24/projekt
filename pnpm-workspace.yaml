@@ -1,6 +1,7 @@
 packages:
   - frontend
   - backend
+  - mcp-server
 
 # katerim paketom pnpm dovoli, da ob namestitvi zaženejo svoje skripte
 allowBuilds:

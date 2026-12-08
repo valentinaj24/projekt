@@ -114,7 +114,7 @@ it.runIf(process.env.US09_INTEGRATION === "1")(
         expect(await shraniStatusNogometasa(id, "neveljaven", ""))
           .toMatchObject({ ok: false, polje: "status" });
         expect(await shraniStatusNogometasa(randomUUID(), "kaznovan"))
-          .toEqual({ ok: false, napaka: "Nogometaš ne obstaja." });
+          .toEqual({ ok: false, koda: "NOGOMETAS_NE_OBSTAJA", napaka: "Nogometaš ne obstaja." });
         await preveriBranje("poskodovan", opomba);
         expect(await tx.nogometas.findUniqueOrThrow({ where: { id: drugi.id } })).toEqual(drugi);
 

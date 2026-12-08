@@ -72,8 +72,8 @@ describe("strežniška sprememba statusa", () => {
   });
 
   it.each([
-    { ok: false, napaka: "Nogometaš ne obstaja." },
-    { ok: false, polje: "status", napaka: "Izberi veljaven status nogometaša." },
+    { ok: false, koda: "NOGOMETAS_NE_OBSTAJA", napaka: "Nogometaš ne obstaja." },
+    { ok: false, koda: "NEVELJAVEN_VNOS", polje: "status", napaka: "Izberi veljaven status nogometaša." },
   ] as const)("vrne zavrnitev iz podatkovnega modula brez osveževanja", async (zavrnitev) => {
     vi.mocked(shraniStatusNogometasa).mockResolvedValue(zavrnitev);
     const vnos = obrazec();
