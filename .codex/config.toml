@@ -31,3 +31,9 @@ glob_scan_max_depth = 8
 [mcp_servers.playwright]
 command = "cmd.exe"
 args = ["/c", "npx", "-y", "@playwright/mcp@0.0.86", "--headless", "--isolated"]
+
+[mcp_servers.prvihxi]
+command = "node"
+args = ["mcp-server/dist/index.js"]
+env_vars = ["PRVIHXI_API_URL", "PRVIHXI_EDITOR_EMAIL", "PRVIHXI_EDITOR_PASSWORD"]
+enabled_tools = ["search_players", "get_player_status", "update_player_status"]

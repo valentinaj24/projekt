@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "./generated/prisma/client";
-import { naloziNogometase, poisciNogometaseZaUrednika, shraniStatusNogometasa } from "./nogometasi-baza";
+import {
+  naloziNogometase, poisciNogometaseZaUrednika, preberiStatusNogometasa, shraniStatusNogometasa,
+} from "./nogometasi-baza";
 
 const prisma = vi.hoisted(() => ({
-  nogometas: { findMany: vi.fn(), update: vi.fn() },
+  nogometas: { findMany: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
   klub: { findMany: vi.fn() },
   krog: { findMany: vi.fn() },
   nastop: { findMany: vi.fn() },
@@ -35,11 +37,56 @@ describe("podatki o statusu nogometaša", () => {
   it("pri praznem iskanju naloži seznam brez filtra", async () => {
     prisma.nogometas.findMany.mockResolvedValue([]);
     await expect(poisciNogometaseZaUrednika(" ")).resolves.toEqual([]);
-    expect(prisma.nogometas.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: undefined }));
+    const poizvedba = prisma.nogometas.findMany.mock.calls[0]?.[0];
+    expect(poizvedba).toHaveProperty("where", undefined);
+    expect(poizvedba).not.toHaveProperty("skip");
+    expect(poizvedba).not.toHaveProperty("take");
   });
+
+  it("strani razvrsti po priimku, imenu in ID-ju ter skrije dodatni zadetek", async () => {
+    const prvi = { id: "n1", ime: "Jan", priimek: "Novak" };
+    const drugi = { ...prvi, id: "n2" };
+    const tretji = { ...prvi, id: "n3" };
+    prisma.nogometas.findMany.mockResolvedValueOnce([prvi, drugi, tretji]).mockResolvedValueOnce([tretji]);
+
+    await expect(poisciNogometaseZaUrednika("Nov", { offset: 0, limit: 2 }))
+      .resolves.toEqual({ items: [prvi, drugi], nextOffset: 2 });
+    await expect(poisciNogometaseZaUrednika("Nov", { offset: 2, limit: 2 }))
+      .resolves.toEqual({ items: [tretji], nextOffset: null });
+    expect(prisma.nogometas.findMany).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      skip: 0, take: 3, orderBy: [{ priimek: "asc" }, { ime: "asc" }, { id: "asc" }],
+    }));
+    expect(prisma.nogometas.findMany).toHaveBeenNthCalledWith(2, expect.objectContaining({ skip: 2, take: 3 }));
+  });
+
+  it.each([{ igralci: [] }, { igralci: [{ id: "n1" }] }])(
+    "pri zadnji strani brez dodatnega zadetka ne ponudi nadaljevanja ($igralci)",
+    async ({ igralci }) => {
+      prisma.nogometas.findMany.mockResolvedValue(igralci);
+      await expect(poisciNogometaseZaUrednika("Nov", { offset: 5, limit: 1 }))
+        .resolves.toEqual({ items: igralci, nextOffset: null });
+    },
+  );
+
+  it.each([null, { status: "kaznovan", opombaStatusa: "En krog" }])(
+    "po UUID-ju prebere samo status in opombo ali vrne null (%j)",
+    async (status) => {
+      const id = "550e8400-e29b-41d4-a716-446655440000";
+      const shranjeno = status && { id, ...status };
+      prisma.nogometas.findUnique.mockResolvedValue(shranjeno);
+      await expect(preberiStatusNogometasa(id)).resolves.toEqual(shranjeno);
+      expect(prisma.nogometas.findUnique).toHaveBeenCalledExactlyOnceWith({
+        where: { id }, select: { id: true, status: true, opombaStatusa: true },
+      });
+    },
+  );
 
   it.each([
     ["poskodovan", " Izpusti tekmo ", "Izpusti tekmo"],
+    ["kaznovan", "😀".repeat(100), "😀".repeat(100)],
+    ["kaznovan", undefined, null],
+    ["kaznovan", null, null],
+    ["kaznovan", " ", null],
     ["na_voljo", "Izpusti tekmo", null],
   ])("shrani status %s in opombo v eni posodobitvi", async (status, vnos, opombaStatusa) => {
     prisma.nogometas.update.mockResolvedValue({ id: "n1", status, opombaStatusa });
@@ -53,10 +100,12 @@ describe("podatki o statusu nogometaša", () => {
     });
   });
 
-  it.each([["neveljaven", ""], ["kaznovan", "x".repeat(101)]])(
+  it.each([["neveljaven", ""], ["kaznovan", "😀".repeat(101)], ["na_voljo", "Opomba\0"]])(
     "zavrne neveljaven vnos (%s) pred zapisom",
     async (status, opomba) => {
-      await expect(shraniStatusNogometasa("n1", status, opomba)).resolves.toMatchObject({ ok: false });
+      await expect(shraniStatusNogometasa("n1", status, opomba)).resolves.toMatchObject({
+        ok: false, koda: "NEVELJAVEN_VNOS",
+      });
       expect(prisma.nogometas.update).not.toHaveBeenCalled();
     },
   );
@@ -66,14 +115,14 @@ describe("podatki o statusu nogometaša", () => {
       code: "P2025", clientVersion: "test",
     }));
     await expect(shraniStatusNogometasa("manjka", "kaznovan")).resolves.toEqual({
-      ok: false, napaka: "Nogometaš ne obstaja.",
+      ok: false, koda: "NOGOMETAS_NE_OBSTAJA", napaka: "Nogometaš ne obstaja.",
     });
   });
 
   it("pri nepričakovani napaki vrne splošno sporočilo", async () => {
     prisma.nogometas.update.mockRejectedValue(new Error("Podrobnost povezave"));
     await expect(shraniStatusNogometasa("n1", "kaznovan")).resolves.toEqual({
-      ok: false, napaka: "Statusa nogometaša ni bilo mogoče shraniti.",
+      ok: false, koda: "NAPAKA_SHRANJEVANJA", napaka: "Statusa nogometaša ni bilo mogoče shraniti.",
     });
   });
 

@@ -8,8 +8,8 @@
     "db:generate": "pnpm --filter backend db:generate",
     "db:seed": "pnpm --filter backend db:seed",
     "db:studio": "pnpm --filter backend db:studio",
-    "test": "pnpm --filter backend test && pnpm --filter frontend test",
-    "lint": "eslint frontend backend"
+    "test": "pnpm --filter backend test && pnpm --filter frontend test && pnpm --filter @prvihxi/mcp-server test",
+    "lint": "eslint frontend backend && pnpm --filter @prvihxi/mcp-server exec tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
