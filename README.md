@@ -14,6 +14,7 @@ Menedžer v okviru proračuna sestavi moštvo iz resničnih nogometašev Prve li
 | Avtentikacija | Better Auth (e-pošta in geslo, seje v bazi) |
 | Lokalni MCP strežnik | Node.js 22, TypeScript, uradni MCP SDK, Zod, prenos prek `stdio` |
 | Preverjanje | ESLint in TypeScript, Vitest s pokritostjo V8, `node:test` za MCP |
+| Produkcija | Aplikaciji na Renderju, PostgreSQL na Neonu |
 | CI/CD | GitHub Actions, GitHub Container Registry (GHCR), Render |
 | Zunanje storitve | API-Football, SMTP (lokalno Mailpit) |
 | Lokalni razvoj | Docker Desktop, Node.js, pnpm, Git in GitHub |
@@ -47,8 +48,10 @@ projekt/
 git clone https://github.com/valentinaj24/projekt.git
 cd projekt
 
-# 2. nastavitve okolja (v .env zamenjaj BETTER_AUTH_SECRET)
+# 2. nastavitve okolja
 cp .env.example .env
+# V .env nastavi BETTER_AUTH_SECRET in SEED_PASSWORD
+# SEED_PASSWORD mora vsebovati najmanj 8 znakov
 
 # 3. zaženi bazo PostgreSQL in Mailpit
 docker compose up -d
@@ -71,7 +74,17 @@ Aplikacija teče na http://localhost:3000, Mailpit (testna e-pošta) na http://l
 
 ### Testni uporabniki
 
-Ustvari jih ukaz `pnpm db:seed`. Vsi imajo geslo `geslo1234` in so namenjeni samo lokalnemu razvoju.
+Testne uporabnike ustvari ukaz `pnpm db:seed`.
+Geslo se nastavi prek okoljske spremenljivke `SEED_PASSWORD`
+v lokalni datoteki `.env` in mora vsebovati najmanj 8 znakov.
+
+Testni uporabniki so namenjeni izključno lokalnemu razvoju.
+Produkcijska gesla so ločena od lokalnih testnih gesel
+in niso shranjena v repozitoriju.
+
+Seed uporabi geslo samo pri registraciji novih računov. Ponovni zagon ohrani gesla in vloge obstoječih računov. Če se vloga razlikuje od pričakovane, se seed ustavi. Sprememba `SEED_PASSWORD` ne ponastavi gesel.
+
+Seed zaženi samo lokalno z nenastavljenim `NODE_ENV` ali vrednostjo `development`. Povezava mora uporabljati `postgresql://` ali `postgres://`, gostitelja `localhost`, `127.0.0.1` ali `[::1]`, izrecna vrata `5432` ali `5433` in bazo `prvihxi`. Edini dovoljeni parameter je `?schema=public`. Seed pred zapisom na strežniku preveri ime baze in shemo `public`. Ne uporabljaj tunela do oddaljene baze. V produkciji ne nastavljaj `SEED_PASSWORD`.
 
 | E-pošta | Vloga |
 |---|---|
@@ -88,7 +101,7 @@ Seed ustvari tudi razpored 9 krogov glede na datum zagona: 1. krog je bil prejš
 | `pnpm dev` | zažene aplikacijo v razvojnem načinu |
 | `pnpm db:migrate` | uporabi nove migracije (ob spremembi `schema.prisma` ustvari novo) |
 | `pnpm db:generate` | ponovno ustvari Prisma Client |
-| `pnpm db:seed` | doda testne uporabnike, klube, nogometaše in razpored 9 krogov (ponovni zagon ne ustvari dvojnikov) |
+| `pnpm db:seed` | doda lokalne testne uporabnike, klube, nogometaše in razpored 9 krogov; zahteva SEED_PASSWORD in lokalno podatkovno bazo (ponovni zagon ne ustvari dvojnikov) |
 | `pnpm db:studio` | odpre pregled baze v brskalniku |
 | `pnpm lint` | zažene ESLint za aplikacijo in preveri tipe paketa MCP |
 | `pnpm test` | zažene Vitest za frontend in backend ter `node:test` za MCP |

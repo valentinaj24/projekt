@@ -48,9 +48,9 @@ flowchart LR
 
 Potrebno: Node.js (LTS), pnpm in Docker Desktop.
 
-1. Kopiraj `.env.example` v `.env` in nastavi `DATABASE_URL`, `BETTER_AUTH_SECRET`, `API_FOOTBALL_KEY` in `SMTP_URL`.
+1. Kopiraj `.env.example` v `.env` in nastavi `DATABASE_URL`, `BETTER_AUTH_SECRET`, `API_FOOTBALL_KEY` in `SMTP_URL`. Za lokalni seed nastavi še `SEED_PASSWORD` (najmanj 8 znakov, ne samo presledki).
 2. `docker compose up -d` zažene PostgreSQL in Mailpit (lokalni SMTP, ki e-pošto le prikaže na `http://localhost:8025`).
-3. `pnpm install`, nato `pnpm prisma migrate dev` (ustvari tabele) in `pnpm prisma db seed` (testni podatki).
+3. Iz korena izvedi `pnpm install --frozen-lockfile`, nato po preverjanju lokalnega cilja `pnpm db:migrate`, `pnpm db:generate` in `pnpm db:seed`. Seed je dovoljen samo v lokalni razvojni bazi `prvihxi` s shemo `public` (glej [README](../README.md#testni-uporabniki)).
 4. `pnpm dev` zažene aplikacijo na `http://localhost:3000`, `pnpm worker` pa v drugem terminalu zažene časovna opravila.
 
 ## 2. Tehnološki sklad
@@ -60,7 +60,7 @@ Potrebno: Node.js (LTS), pnpm in Docker Desktop.
 | Frontend | Next.js (App Router), React, TypeScript, Tailwind CSS |
 | Backend | Next.js Server Actions (Node.js), TypeScript |
 | Časovna opravila | Node.js proces z `node-cron` |
-| Podatkovna baza | PostgreSQL (`postgres:17-alpine` v Dockerju) |
+| Podatkovna baza | PostgreSQL lokalno v Dockerju (`postgres:17-alpine`), v produkciji na Neonu. Aplikaciji gostujeta na Renderju. Integracijski testi uporabljajo ločeno bazo `prvihxi_test`. |
 | Dostop do baze | Prisma ORM, Prisma Migrate |
 | Avtentikacija | Better Auth (e-pošta in geslo, seje v bazi) |
 | Zunanji podatki | API-Football (REST API) |

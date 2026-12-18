@@ -76,6 +76,8 @@ Pri specifikacijsko vodenem razvoju sledi zaporedju `spec.md` → `plan.md` → 
 
 ## 7. Varnost in omejitve
 
+- Seed zahteva izrecno potrditev za lokalno razvojno bazo `prvihxi` in shemo `public`. Pred zapisom preveri dejanski cilj na strežniku. Oddaljene baze, tudi Neon prek tunela, so prepovedane. Vrednosti `SEED_PASSWORD` ne beri ali izpisuj. Za teste uporabi izmišljene podatke.
+
 - Brez izrecne potrditve uporabnika ne spreminjaj migracij, Prisma sheme, CI/CD konfiguracije, konfiguracije okolja, Docker konfiguracije, avtentikacije ali avtorizacije.
 - Ne dostopaj do datotek `.env`, zasebnih ključev, gesel ali žetonov.
 - Ne izvajaj nevarnih ukazov, kot so `rm -rf`, `git push --force`, `git reset --hard` ali brisanje podatkovne baze.

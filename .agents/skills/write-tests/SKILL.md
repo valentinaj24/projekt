@@ -5,6 +5,8 @@ description: "Uporabi ta skill, ko uporabnik zahteva dodajanje, dopolnitev, zago
 
 # Pisanje in izvajanje testov v PrvihXI
 
+Zaščito seeda preveri z izmišljenimi vhodi brez zagona seeda. Integracijske zapise omeji na namensko testno bazo.
+
 Preberi korenski `AGENTS.md`. Ukaze izvajaj iz korena repozitorija.
 
 ## Postopek
