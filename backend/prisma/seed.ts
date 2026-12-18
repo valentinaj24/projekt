@@ -1,14 +1,12 @@
 // Testni podatki: uporabniki, klubi Prve lige, nogometaši in razpored krogov.
 // Zaženeš z: pnpm db:seed (ne ustvari dvojnikov)
 import { config } from "dotenv";
-config({ path: "../.env" });
-
-import { auth } from "../src/auth";
-import { prisma } from "../src/db";
+import { preveriOkolje, preveriBazo, pripraviRacun, varnoSporocilo } from "../src/varnostSeeda";
+type Baza = typeof import("../src/db").prisma;
 import { izracunajRok } from "../src/krog";
 import type { Pozicija } from "../src/generated/prisma/client";
 
-const geslo = "geslo1234";
+config({ path: "../.env", quiet: true });
 
 const uporabniki = [
   { name: "Testni menedžer", email: "menedzer@prvihxi.si", vloga: "menedzer" },
@@ -51,19 +49,23 @@ const priimki = [
   "Medved", "Štrukelj", "Novljan", "Zalokar", "Volk",
 ];
 
-async function ustvariUporabnike() {
-  for (const u of uporabniki) {
-    const obstaja = await prisma.user.findUnique({ where: { email: u.email } });
-    if (!obstaja)
-      await auth.api.signUpEmail({ body: { name: u.name, email: u.email, password: geslo } });
-    
-    // vloge ni mogoče nastaviti ob registraciji, zato jo nastavimo posebej
-    await prisma.user.update({ where: { email: u.email }, data: { vloga: u.vloga } });
-    console.log(`${obstaja ? "obstaja" : "ustvarjen"}: ${u.email} (${u.vloga})`);
+async function ustvariUporabnike(prisma: Baza, geslo: string) {
+  const { auth } = await import("../src/auth");
+  for (const { name, email, vloga } of uporabniki) {
+    const obstojeci = await prisma.user.findUnique({ where: { email }, select: { vloga: true } });
+    await pripraviRacun(obstojeci, vloga,
+      async () => {
+        const rezultat = await auth.api.signUpEmail({ body: { name, email, password: geslo } });
+        return rezultat.user.id;
+      },
+      async (id) => {
+        await prisma.user.update({ where: { id }, data: { vloga } });
+      },
+    );
   }
 }
 
-async function ustvariKlubeInNogometase() {
+async function ustvariKlubeInNogometase(prisma: Baza) {
   let stevec = 0; // za izbiro imena in priimka
 
   for (const k of klubi) {
@@ -143,7 +145,7 @@ function pariKrogov(klubIds: string[]): [string, string][][] {
   return krogi;
 }
 
-async function ustvariKroge() {
+async function ustvariKroge(prisma: Baza) {
   if ((await prisma.krog.count()) > 0) {
     console.log("obstaja: razpored krogov");
     return;
@@ -173,15 +175,30 @@ async function ustvariKroge() {
   console.log(`ustvarjen: razpored (${STEVILO_KROGOV} krogov, prvi ${prvaSobota.toLocaleDateString("sl-SI")})`);
 }
 
+let faza = "preverjanje nastavitev";
+
 async function main() {
-  await ustvariUporabnike();
-  await ustvariKlubeInNogometase();
-  await ustvariKroge();
+  const geslo = preveriOkolje(process.env.DATABASE_URL, process.env.NODE_ENV, process.env.SEED_PASSWORD);
+  faza = "preverjanje baze";
+  const { prisma } = await import("../src/db");
+  try {
+    const [cilj] = await prisma.$queryRaw<{ baza: string; shema: string | null }[]>`
+      SELECT current_database() AS baza, current_schema() AS shema
+    `;
+    preveriBazo(cilj);
+    faza = "ustvarjanje uporabnikov";
+    await ustvariUporabnike(prisma, geslo);
+    faza = "ustvarjanje klubov in nogometašev";
+    await ustvariKlubeInNogometase(prisma);
+    faza = "ustvarjanje krogov";
+    await ustvariKroge(prisma);
+    faza = "odklop";
+  } finally {
+    await prisma.$disconnect();
+  }
 }
 
-main()
-  .catch((napaka) => {
-    console.error(napaka);
-    process.exit(1);
-  })
-  .finally(() => prisma.$disconnect());
+main().catch((napaka: unknown) => {
+  console.error(varnoSporocilo(faza, napaka));
+  process.exitCode = 1;
+});

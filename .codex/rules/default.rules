@@ -1,5 +1,20 @@
 # Prepoved nevarnih ukazov
 
+prefix_rule(pattern = ["pnpm","db:seed"], decision = "forbidden")
+prefix_rule(pattern = ["pnpm","--filter","backend","db:seed"], decision = "forbidden")
+prefix_rule(pattern = ["pnpm","--filter","backend","exec","prisma","db","seed"], decision = "forbidden")
+prefix_rule(pattern = ["pnpm","--filter","backend","exec","prisma","migrate","reset"], decision = "forbidden")
+prefix_rule(pattern = ["pnpm","exec","prisma","db","seed"], decision = "forbidden")
+prefix_rule(pattern = ["pnpm","exec","prisma","migrate","reset"], decision = "forbidden")
+prefix_rule(pattern = ["pnpm","prisma","db","seed"], decision = "forbidden")
+prefix_rule(pattern = ["pnpm","prisma","migrate","reset"], decision = "forbidden")
+prefix_rule(pattern = ["prisma","db","seed"], decision = "forbidden")
+prefix_rule(pattern = ["prisma","migrate","reset"], decision = "forbidden")
+prefix_rule(pattern = ["tsx","prisma/seed.ts"], decision = "forbidden")
+prefix_rule(pattern = ["tsx","backend/prisma/seed.ts"], decision = "forbidden")
+prefix_rule(pattern = ["pnpm","--filter","backend","exec","tsx","prisma/seed.ts"], decision = "forbidden")
+prefix_rule(pattern = ["pnpm","exec","tsx","backend/prisma/seed.ts"], decision = "forbidden")
+
 prefix_rule(
     pattern = ["rm", "-rf"],
     decision = "forbidden",

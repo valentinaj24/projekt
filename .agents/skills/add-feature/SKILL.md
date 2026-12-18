@@ -33,4 +33,5 @@ Najprej preberi korenski `AGENTS.md`. Spodnje poti in ukazi so relativni na kore
 - [ ] Funkcionalnost sledi obstoječim vzorcem in poslovna pravila so v backendu.
 - [ ] Strežniški dostop in vhodni podatki so preverjeni glede na obseg spremembe.
 - [ ] Ustrezni testi so ob modulih, varnostne omejitve iz `AGENTS.md` pa so upoštevane.
+- [ ] Enotski testi ne zaganjajo seeda. Integracijske zapise omeji na namensko testno bazo. Za seed upoštevaj razdelek 7 v `AGENTS.md`.
 - [ ] Izidi linta, testov in gradnje ter stanje kriterijev so navedeni v poročilu.
