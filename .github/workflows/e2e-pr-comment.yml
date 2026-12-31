@@ -99,7 +99,7 @@ jobs:
               const video = artefakti.filter(a => a.name === ime && !a.expired && Number.isSafeInteger(a.id) &&
                 a.id > 0 && a.size_in_bytes > 0 && (!a.workflow_run || a.workflow_run.id === run.id))
               tekst.push(video.length === 1 ? '[Videoposnetki neuspešnih testov](' + url + '/artifacts/' +
-                video[0].id + ') · hramba 7 dni' : 'Videoposnetek ni na voljo.')
+                video[0].id + ') · hramba 90 dni' : 'Videoposnetek ni na voljo.')
             }
             const cilj = {...repo, issue_number: pr}
             const komentarji = await github.paginate(issues.listComments, {...cilj, per_page: 100})

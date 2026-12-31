@@ -64,7 +64,7 @@ describe("Varno komentiranje metapodatkov E2E", () => {
       { id: 4, user: { login: "github-actions[bot]", type: "Bot" }, body: oznaka });
     const telo = await p.izvedi();
     expect(telo).toContain("4/5");
-    expect(telo).toContain("/runs/123/artifacts/99");
+    expect(telo).toContain("/runs/123/artifacts/99) · hramba 90 dni");
     expect(p.posodobi).toHaveBeenCalledWith(expect.objectContaining({ comment_id: 4 }));
     expect(p.objavi).not.toHaveBeenCalled();
   });
