@@ -47,6 +47,6 @@ Koraki E2E-01 do E2E-05 sprožijo scenarije prek istega zaganjalnika. V začasni
 
 ## Rezultati in komentar
 
-V povzetku zagona pregledamo izide in povezavo do artefakta `e2e-videos-<run_id>-<run_attempt>`, kadar obstaja. Hranimo samo datoteke WebM neuspešnih testov za sedem dni. Pri napaki pred snemanjem lahko video manjka. Slike, sledi, podatkovna baza in prijavni podatki niso del videoartefakta.
+V povzetku zagona pregledamo izide in povezavo do artefakta `e2e-videos-<run_id>-<run_attempt>`, kadar obstaja. Hranimo samo datoteke WebM neuspešnih testov za 90 dni. Pri napaki pred snemanjem lahko video manjka. Slike, sledi, podatkovna baza in prijavni podatki niso del videoartefakta.
 
 [Ločeni workflow](../.github/workflows/e2e-pr-comment.yml) se sproži po zaključku CI/CD Pipeline. Za prvi PR ga na privzeti veji še ni, zato preverimo rezultate neposredno v Actions. Po vključitvi v main bo mogoče na naslednjem PR preveriti ustvarjanje in posodobitev istega komentarja. Komentator ne prevzame kode PR, predpomnilnika ali vsebine artefaktov. Uporabi samo metapodatke GitHuba, preveri izvor, odprti PR, trenutni SHA in poskus ter ob nejasni povezavi ne piše. Obveznost preverjanja za združitev se nastavlja ločeno.

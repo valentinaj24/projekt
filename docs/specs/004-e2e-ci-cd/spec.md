@@ -41,7 +41,7 @@ Menedžer na `/urednik/nogometasi` vidi »Ni dostopa«. Žan Brezar je v začetn
 ### K03 – CI in dokazi
 
 - PR v `main` sproži `e2e`. Neuspeh testa povzroči rdeče preverjanje. Če je okolje pripravljeno, se izvedejo tudi preostali testi. Napaka priprave ali gradnje ne more dati zelenega rezultata E2E.
-- Pri 5/5 ni videoartefakta. Pri nadzorovanem neuspehu 4/5 artefakt vsebuje predvajljiv posnetek neuspelega testa in nobenega uspešnega. Hramba je 7 dni. Napaka pred snemanjem se označi brez izmišljene povezave.
+- Pri 5/5 ni videoartefakta. Pri nadzorovanem neuspehu 4/5 artefakt vsebuje predvajljiv posnetek neuspelega testa in nobenega uspešnega. Hramba je 90 dni. Napaka pred snemanjem se označi brez izmišljene povezave.
 - Po uvedbi komentiranja v privzeto vejo en posodobljen komentar na PR prikazuje pet izidov, seštevek, povezavo do zagona in povezavo do videa, kadar obstaja. Starejši zagon ne prepiše novejšega. Neizvedeni testi so označeni ločeno.
 - Koda PR nima pravic pisanja komentarjev ali dostopa do produkcijskih skrivnosti. Privilegirani del ne izvaja kode PR in ne odpira vsebine njegovih artefaktov.
 - Obvezni `e2e` po vključitvi v zaščito veje dokazano blokira združitev ob 4/5. Po odstranitvi začasne napake je izid 5/5. Končna veja ne vsebuje namernega neuspeha.
