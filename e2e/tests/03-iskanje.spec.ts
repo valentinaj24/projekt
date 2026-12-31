@@ -35,5 +35,4 @@ test("E2E-03 Strani, kombinirani filtri in razvrščanje nogometašev po ceni", 
   await expect(vrstice).toHaveCount(25);
   for (const polje of [priimek, pozicija, klub, meja]) await expect(polje).toHaveValue("");
   await expect(cena).toHaveAttribute("aria-sort", "descending");
-  await expect(vrstice, "T19 – začasni namerni neuspeh za preverjanje videa").toHaveCount(26, { timeout: 1000 });
 });
