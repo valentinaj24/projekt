@@ -1,0 +1,15 @@
+{
+  "extends": "../backend/tsconfig.json",
+  "compilerOptions": {
+    "typeRoots": ["../frontend/node_modules/@types"],
+    "allowJs": true,
+    "jsx": "preserve",
+    "paths": {
+      "backend/auth": ["../backend/src/auth.ts"],
+      "backend/db": ["../backend/src/db.ts"],
+      "next/*": ["../frontend/node_modules/next/*"]
+    },
+    "types": ["node"]
+  },
+  "include": ["../playwright.config.ts", "../backend/e2e/**/*.ts", "./**/*.ts", "./**/*.tsx"]
+}

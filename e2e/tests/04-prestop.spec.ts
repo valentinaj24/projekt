@@ -1,0 +1,38 @@
+import { expect, test } from "@playwright/test";
+import { gumb, mostvo, prijava, zacetna, zahtevaj } from "../pomoc";
+
+test("E2E-04 Brezplačen prestop ohrani mesto branilca v začetni postavi", async ({ page }) => {
+  await prijava(page, "prestop");
+  await page.goto("/postava");
+  const obramba = zacetna(page, "OB");
+  await expect(obramba.getByRole("button", { name: "Aleš Jantar, OB" })).toBeVisible();
+  await page.goto("/prestopi");
+  await expect(page.getByText("Prosti prestopi v tem krogu: 1", { exact: true })).toBeVisible();
+  const odhodi = page.getByRole("region", { name: "Kdo odhaja?" });
+  await odhodi.getByRole("button", { name: "Jantar JAN" }).click();
+  const kandidati = page.getByRole("table", { name: "Igralci, ki lahko pridejo namesto igralca Jantar" });
+  const branilci = ["Vid Sokol", "Rok Zorič", "Tim Les", "Anže Potočnik", "Miran Zid"];
+  await expect(kandidati.locator("tbody tr")).toHaveCount(branilci.length);
+  for (const ime of branilci) await expect(kandidati.getByRole("button", { name: "Izberi " + ime })).toBeVisible();
+  const iskanje = page.getByLabel("Išči igralca");
+  await iskanje.fill("Sokol");
+  await gumb(page, "Izberi Vid Sokol").click();
+  await expect(page.locator("dd").filter({ hasText: "8,5 mio" })).toBeVisible();
+  await gumb(page, "Potrdi prestop").click();
+  const zgodovina = page.getByRole("region", { name: "Opravljeni prestopi v tem krogu" });
+  await expect(zgodovina.getByRole("listitem")).toHaveText(["Aleš Jantar odšel, Vid Sokol prišel (brezplačno)"]);
+  await expect(page.getByText("Prosti prestopi v tem krogu: 0", { exact: true })).toBeVisible();
+  await odhodi.getByRole("button", { name: "Sokol SOK" }).click();
+  await iskanje.clear();
+  await gumb(page, "Izberi Aleš Jantar").click();
+  await expect(page.getByText("Ta prestop stane 4 točke.", { exact: true })).toBeVisible();
+  await page.goto("/mostvo");
+  await expect(mostvo(page).locator("tbody tr:has(td)")).toHaveCount(15);
+  await expect(mostvo(page).getByRole("cell", { name: "Vid Sokol" })).toBeVisible();
+  await expect(mostvo(page).getByRole("cell", { name: "Aleš Jantar" })).toHaveCount(0);
+  await expect(page.locator("dd").filter({ hasText: "8,5 mio" })).toBeVisible();
+  await page.goto("/postava");
+  await page.reload();
+  await expect(obramba.getByRole("button", { name: "Vid Sokol, OB" })).toBeVisible();
+  expect(await zahtevaj("mesto")).toBe(3);
+});

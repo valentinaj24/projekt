@@ -1,4 +1,3 @@
-
 name: CI/CD Pipeline
 
 on:
@@ -38,6 +37,8 @@ jobs:
 
   build:
     name: build
+    outputs:
+      e2e_password: ${{ steps.zacasno.outputs.geslo }}
     runs-on: ubuntu-latest
 
     steps:
@@ -70,6 +71,15 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: pnpm build
+
+      # Samo za začasno storitev tega PR-ja. Vrednost ni del gradnje ali artefakta.
+      - name: Začasno geslo PostgreSQL za E2E
+        if: github.event_name == 'pull_request'
+        id: zacasno
+        run: |
+          geslo=$(openssl rand -hex 32)
+          [[ "$geslo" =~ ^[a-f0-9]{64}$ ]]
+          echo "geslo=$geslo" >> "$GITHUB_OUTPUT"
 
       - name: Prepare production dependencies
         run: |
@@ -167,6 +177,122 @@ jobs:
             backend/coverage/
             frontend/coverage/
           retention-days: 7
+
+  e2e:
+    name: e2e
+    needs: build
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.base_ref == 'main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    services:
+      postgres:
+        # Storitve se zaženejo pred prvim korakom. Ob napaki izpišemo pravi vzrok.
+        image: ${{ needs.build.result == 'success' && needs.build.outputs.e2e_password != '' && 'postgres:17' || '' }}
+        env:
+          POSTGRES_USER: prvihxi_e2e
+          POSTGRES_DB: prvihxi_e2e
+          POSTGRES_PASSWORD: ${{ needs.build.outputs.e2e_password }}
+        ports:
+          - '127.0.0.1:5432:5432'
+        options: >-
+          --health-cmd "pg_isready -U prvihxi_e2e -d prvihxi_e2e"
+          --health-interval 3s --health-timeout 5s --health-retries 20
+    steps:
+      - name: Preveri gradnjo
+        if: ${{ !cancelled() && (needs.build.result != 'success' || needs.build.outputs.e2e_password == '') }}
+        run: |
+          echo "::error::Gradnja ni uspela ali manjka začasno geslo PostgreSQL."
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: prvihxi-build
+          path: artifact
+
+      - name: Priprava E2E
+        id: priprava
+        env:
+          E2E_STORITEV: ${{ job.services.postgres.id }}
+        run: bash e2e/korak.sh priprava
+
+      - name: E2E-01
+        id: test01
+        if: ${{ !cancelled() && steps.priprava.outcome == 'success' }}
+        run: bash e2e/korak.sh 01
+      - name: E2E-02
+        id: test02
+        if: ${{ !cancelled() && steps.priprava.outcome == 'success' }}
+        run: bash e2e/korak.sh 02
+      - name: E2E-03
+        id: test03
+        if: ${{ !cancelled() && steps.priprava.outcome == 'success' }}
+        run: bash e2e/korak.sh 03
+      - name: E2E-04
+        id: test04
+        if: ${{ !cancelled() && steps.priprava.outcome == 'success' }}
+        run: bash e2e/korak.sh 04
+      - name: E2E-05
+        id: test05
+        if: ${{ !cancelled() && steps.priprava.outcome == 'success' }}
+        run: bash e2e/korak.sh 05
+      - name: Povrnitev E2E
+        if: ${{ always() && steps.priprava.outcome == 'success' }}
+        run: bash e2e/korak.sh povrnitev
+
+      - name: Videi neuspešnih testov
+        id: video
+        if: ${{ failure() && steps.priprava.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-videos-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/**/*.webm
+          if-no-files-found: warn
+          retention-days: 7
+          compression-level: 0
+
+      - name: Povzetek E2E
+        if: always()
+        env:
+          VIDEO: ${{ steps.video.outputs.artifact-url }}
+          PRIPRAVA: ${{ steps.priprava.outcome }}
+          IZIDI: >-
+            ${{ steps.test01.outcome }}
+            ${{ steps.test02.outcome }}
+            ${{ steps.test03.outcome }}
+            ${{ steps.test04.outcome }}
+            ${{ steps.test05.outcome }}
+        run: |
+          uspehi=0
+          i=0
+          {
+            echo "## Playwright"
+            echo "Priprava okolja — $PRIPRAVA"
+            for izid in $IZIDI; do
+              i=$((i+1))
+              echo "- E2E-0$i — $izid"
+              if [[ "$izid" == success ]]; then uspehi=$((uspehi+1)); fi
+            done
+            echo "Uspešni scenariji $uspehi/5"
+            if [[ -n "$VIDEO" ]]; then
+              echo "[Videoposnetki neuspešnih testov]($VIDEO) · hramba 7 dni"
+            elif [[ "$uspehi" != 5 ]]; then
+              echo "Videoposnetek ni na voljo."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "$uspehi" = 5
 
   deploy:
     name: deploy
