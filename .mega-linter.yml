@@ -1,0 +1,35 @@
+# Samo nad vhodoma, ki ju omeji megalinter/zagon.mjs.
+ENABLE_LINTERS:
+  - TYPESCRIPT_ES
+  - COPYPASTE_JSCPD
+  - REPOSITORY_SEMGREP
+  - REPOSITORY_TRIVY
+VALIDATE_ALL_CODEBASE: true
+APPLY_FIXES: none
+DISABLE_ERRORS: false
+FAIL_IF_MISSING_LINTER_IN_FLAVOR: true
+REPORT_OUTPUT_FOLDER: /tmp/porocila
+TYPESCRIPT_ES_FILE_EXTENSIONS: [".ts", ".tsx"]
+TYPESCRIPT_ES_CONFIG_FILE: eslint.megalinter.config.mjs
+TYPESCRIPT_ES_CLI_EXECUTABLE: ["node", "/tmp/node_modules/eslint/bin/eslint.js"]
+TYPESCRIPT_ES_ARGUMENTS: ["--max-warnings", "0", "--no-inline-config", "--format", "json", "--output-file", "/tmp/porocila/eslint.json"]
+COPYPASTE_JSCPD_CONFIG_FILE: LINTER_DEFAULT
+COPYPASTE_JSCPD_ARGUMENTS: ["--pattern", "**/*.{ts,tsx}", "--min-lines", "8", "--min-tokens", "70", "--threshold", "5", "--max-lines", "100000", "--max-size", "10mb", "--reporters", "json,console", "--output", "/tmp/porocila"]
+REPOSITORY_SEMGREP_RULESETS: ["/tmp/lint/.github/linters/prvihxi-semgrep.yml"]
+REPOSITORY_SEMGREP_PRE_COMMANDS:
+  - command: >-
+      node -e "const fs=require('fs');const p='/tmp/lint/.github/linters/prvihxi-semgrep.yml';
+      const ids=fs.readFileSync(p,'utf8').match(/^  - id: prvihxi-[a-z-]+/gm)||[];
+      console.log(p,ids);if(ids.length!==4)process.exit(1)"
+    cwd: workspace
+    continue_if_failed: false
+REPOSITORY_SEMGREP_ARGUMENTS:
+  - "--strict"
+  - "--metrics=off"
+  - "--disable-nosem"
+  - "--no-git-ignore"
+  - "--json"
+  - "--json-output"
+  - "/tmp/porocila/semgrep.json"
+REPOSITORY_TRIVY_CONFIG_FILE: LINTER_DEFAULT
+REPOSITORY_TRIVY_ARGUMENTS: ["--scanners", "vuln", "--include-dev-deps", "--severity", "HIGH,CRITICAL", "--exit-code", "1", "--format", "json", "--list-all-pkgs", "--output", "/tmp/porocila/trivy.json"]

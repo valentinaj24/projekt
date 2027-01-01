@@ -26,7 +26,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: "22"
           cache: pnpm
 
       - name: Install dependencies
@@ -34,6 +34,109 @@ jobs:
 
       - name: Lint frontend, backend, and MCP package
         run: pnpm lint
+
+  megalinter:
+    name: megalinter
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Izberi pregledano konfiguracijo
+        run: |
+          git cat-file -e "$BASE_SHA^{commit}"
+          git cat-file -e "$HEAD_SHA^{commit}"
+          if git cat-file -e "$BASE_SHA:megalinter/ci.mjs" 2>/dev/null; then
+            git checkout --detach "$BASE_SHA"
+          else
+            echo "Prva uvedba konfiguracije v neprivilegiranem opravilu."
+          fi
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Priprava MegaLinter
+        id: priprava
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          docker pull "$(node megalinter/ci.mjs slika)"
+      - name: Izbor kode
+        id: izbor
+        run: node megalinter/ci.mjs izbor
+      - name: Brez sprememb kode
+        id: prazno
+        if: steps.izbor.outputs.koda == 'false'
+        run: echo "Ni spremenjenih virov TS ali TSX."
+      - name: TYPESCRIPT_ES
+        id: eslint
+        if: ${{ !cancelled() && steps.izbor.outcome == 'success' && steps.izbor.outputs.koda == 'true' }}
+        run: node megalinter/ci.mjs TYPESCRIPT_ES 2>&1 | tee -a "$RUNNER_TEMP/megalinter.log"
+      - name: COPYPASTE_JSCPD
+        id: jscpd
+        if: ${{ !cancelled() && steps.izbor.outcome == 'success' && steps.izbor.outputs.koda == 'true' }}
+        run: node megalinter/ci.mjs COPYPASTE_JSCPD 2>&1 | tee -a "$RUNNER_TEMP/megalinter.log"
+      - name: REPOSITORY_SEMGREP
+        id: semgrep
+        if: ${{ !cancelled() && steps.izbor.outcome == 'success' && steps.izbor.outputs.koda == 'true' }}
+        run: node megalinter/ci.mjs REPOSITORY_SEMGREP 2>&1 | tee -a "$RUNNER_TEMP/megalinter.log"
+      - name: REPOSITORY_TRIVY
+        id: trivy
+        if: ${{ !cancelled() && steps.izbor.outcome == 'success' }}
+        run: node megalinter/ci.mjs REPOSITORY_TRIVY 2>&1 | tee -a "$RUNNER_TEMP/megalinter.log"
+      - name: Povzetek MegaLinter
+        if: always()
+        env:
+          PRIPRAVA: ${{ steps.priprava.outcome }}
+          IZBOR: ${{ steps.izbor.outcome }}
+          KODA: ${{ steps.izbor.outputs.koda }}
+          PRAZNO: ${{ steps.prazno.outcome }}
+          TYPESCRIPT_ES: ${{ steps.eslint.outcome }}
+          COPYPASTE_JSCPD: ${{ steps.jscpd.outcome }}
+          REPOSITORY_SEMGREP: ${{ steps.semgrep.outcome }}
+          REPOSITORY_TRIVY: ${{ steps.trivy.outcome }}
+        run: |
+          {
+            echo "### MegaLinter"
+            echo "Priprava $PRIPRAVA · izbor $IZBOR"
+            echo "| Orodje | Izid |"
+            echo "|---|---|"
+            ok=true
+            [[ "$PRIPRAVA" == success && "$IZBOR" == success ]] || ok=false
+            [[ "$KODA:$PRAZNO" == true:skipped || "$KODA:$PRAZNO" == false:success ]] || ok=false
+            for ime in TYPESCRIPT_ES COPYPASTE_JSCPD REPOSITORY_SEMGREP REPOSITORY_TRIVY; do
+              izid=${!ime}
+              if [[ "$ime" != REPOSITORY_TRIVY && "$KODA:$PRAZNO" == false:success ]]; then
+                [[ "$izid" == skipped ]] || ok=false
+                izid="Brez sprememb kode"
+              else
+                [[ "$izid" == success ]] || ok=false
+              fi
+              echo "| $ime | $izid |"
+            done
+            echo "Uspeh: $ok"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [[ "$ok" == true ]]
+      - name: Dnevnik MegaLinter
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: megalinter-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/megalinter.log
+          retention-days: 7
+          if-no-files-found: warn
 
   build:
     name: build
@@ -53,7 +156,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: "22"
           cache: pnpm
 
       - name: Install dependencies
@@ -148,7 +251,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: "22"
           cache: pnpm
 
       - name: Install dependencies
@@ -195,7 +298,7 @@ jobs:
           POSTGRES_DB: prvihxi_e2e
           POSTGRES_PASSWORD: ${{ needs.build.outputs.e2e_password }}
         ports:
-          - '127.0.0.1:5432:5432'
+          - "127.0.0.1:5432:5432"
         options: >-
           --health-cmd "pg_isready -U prvihxi_e2e -d prvihxi_e2e"
           --health-interval 3s --health-timeout 5s --health-retries 20
@@ -214,7 +317,7 @@ jobs:
           version: 12.21.0
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: "22"
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - uses: actions/download-artifact@v4
@@ -293,7 +396,6 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           test "$uspehi" = 5
-
   deploy:
     name: deploy
     runs-on: ubuntu-latest

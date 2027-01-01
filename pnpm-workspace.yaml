@@ -1,3 +1,4 @@
+
 packages:
   - frontend
   - backend
@@ -10,3 +11,8 @@ allowBuilds:
   esbuild: false
   sharp: false
   unrs-resolver: false
+
+overrides:
+  cross-spawn: 7.1.1
+  "@prisma/config@7.10.1>effect": 3.22.1
+  "prisma@7.10.1>mysql2": 3.25.0

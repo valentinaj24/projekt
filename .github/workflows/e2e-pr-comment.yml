@@ -67,57 +67,91 @@ jobs:
             const param = {...repo, run_id: run.id, per_page: 100}
             const jobs = await github.paginate('GET /repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt_number}/jobs',
               {...param, attempt_number: run.run_attempt})
-            const zadetki = jobs.filter(j => j.name === 'e2e')
-            if (zadetki.length !== 1) return
-            const job = zadetki[0]
-            function izid(ime) {
-              const koraki = (job.steps ?? []).filter(s => s.name === ime)
-              return koraki.length === 1 ? koraki[0].conclusion : null
-            }
-            const pripravljen = izid('Priprava E2E') === 'success'
-            const imena = ['Registracija in prijava', 'Sestava moštva', 'Iskanje in filtriranje', 'Prestop', 'Status nogometaša']
-            let uspehi = 0
-            let napake = 0
-            const vrstice = imena.map((ime, i) => {
-              const oznaka = 'E2E-0' + (i + 1)
-              const stanje = pripravljen && izid(oznaka)
-              if (stanje === 'success') uspehi++
-              if (stanje === 'failure') napake++
-              const opis = stanje === 'success' ? '✅ Uspešno' : stanje === 'failure' ? '❌ Neuspešno' : '➖ Neizvedeno'
-              return '| ' + oznaka + ' · ' + ime + ' | ' + opis + ' |'
-            })
-            const oznaka = '<!-- prvihxi-e2e-results -->'
             const url = 'https://github.com/' + repo.owner + '/' + repo.repo + '/actions/runs/' + run.id
-            const tekst = [oznaka, '### Playwright · ' + uspehi + '/5', '', '| Scenarij | Rezultat |',
-              '|---|---|', ...vrstice, '', '[Zagon in dnevniki](' + url + '/attempts/' + run.run_attempt + ')']
-            if (!pripravljen) tekst.push('Gradnja ali priprava okolja ni uspela oziroma ni bila izvedena.')
-            if (pripravljen && izid('Povrnitev E2E') !== 'success') tekst.push('Povrnitev podatkov ni potrjena.')
-            if (job.conclusion !== 'success') tekst.push('Preverjanje E2E ni uspelo.')
-            if (napake) {
-              const ime = 'e2e-videos-' + run.id + '-' + run.run_attempt
-              const artefakti = await github.paginate(actions.listWorkflowRunArtifacts, {...param, name: ime})
-              const video = artefakti.filter(a => a.name === ime && !a.expired && Number.isSafeInteger(a.id) &&
-                a.id > 0 && a.size_in_bytes > 0 && (!a.workflow_run || a.workflow_run.id === run.id))
-              tekst.push(video.length === 1 ? '[Videoposnetki neuspešnih testov](' + url + '/artifacts/' +
-                video[0].id + ') · hramba 90 dni' : 'Videoposnetek ni na voljo.')
+            function rezultat(ime) {
+              const zadetki = jobs.filter(j => j.name === ime)
+              if (zadetki.length !== 1) return
+              const job = zadetki[0]
+              function izid(ime) {
+                const koraki = (job.steps ?? []).filter(s => s.name === ime)
+                return koraki.length === 1 ? koraki[0].conclusion : null
+              }
+              return {job, izid}
             }
-            const cilj = {...repo, issue_number: pr}
-            const komentarji = await github.paginate(issues.listComments, {...cilj, per_page: 100})
-            const lastni = komentarji.filter(c => c.user?.login === 'github-actions[bot]' &&
-              c.user.type === 'Bot' && c.body?.startsWith(oznaka))
-            if (lastni.length > 1) return
-            const novejsi = await github.paginate(actions.listWorkflowRuns, {...repo, workflow_id: run.workflow_id,
-              event: 'pull_request', head_sha: run.head_sha, per_page: 100})
-            const isti = novejsi.filter(r => r.head_repository?.id === run.head_repository.id &&
-              r.head_branch === run.head_branch && r.head_sha === run.head_sha)
-            if (!isti.some(r => r.id === run.id && r.run_attempt === run.run_attempt) ||
-                isti.some(r => r.run_number > run.run_number)) return
-            const {data: zdaj} = await actions.getWorkflowRun({...repo, run_id: run.id})
-            if (zdaj.run_attempt !== run.run_attempt || zdaj.status !== 'completed') return
-            const {data: p} = await pulls.get({...repo, pull_number: pr})
-            if (p.number !== pr || p.state !== 'open' || p.base.ref !== 'main' || p.base.repo.id !== context.payload.repository.id ||
-                p.head.sha !== run.head_sha || p.head.ref !== run.head_branch ||
-                p.head.repo?.id !== run.head_repository.id) return
-            const body = tekst.join('\n')
-            if (lastni.length) await issues.updateComment({...repo, comment_id: lastni[0].id, body})
-            else await issues.createComment({...cilj, body})
+            async function objavi(oznaka, tekst) {
+              const cilj = {...repo, issue_number: pr}
+              const komentarji = await github.paginate(issues.listComments, {...cilj, per_page: 100})
+              const lastni = komentarji.filter(c => c.user?.login === 'github-actions[bot]' &&
+                c.user.type === 'Bot' && c.body?.startsWith(oznaka))
+              if (lastni.length > 1) return
+              const novejsi = await github.paginate(actions.listWorkflowRuns, {...repo, workflow_id: run.workflow_id,
+                event: 'pull_request', head_sha: run.head_sha, per_page: 100})
+              const isti = novejsi.filter(r => r.head_repository?.id === run.head_repository.id &&
+                r.head_branch === run.head_branch && r.head_sha === run.head_sha)
+              if (!isti.some(r => r.id === run.id && r.run_attempt === run.run_attempt) ||
+                  isti.some(r => r.run_number > run.run_number)) return
+              const {data: zdaj} = await actions.getWorkflowRun({...repo, run_id: run.id})
+              if (zdaj.run_attempt !== run.run_attempt || zdaj.status !== 'completed') return
+              const {data: p} = await pulls.get({...repo, pull_number: pr})
+              if (p.number !== pr || p.state !== 'open' || p.base.ref !== 'main' || p.base.repo.id !== context.payload.repository.id ||
+                  p.head.sha !== run.head_sha || p.head.ref !== run.head_branch ||
+                  p.head.repo?.id !== run.head_repository.id) return
+              const body = tekst.join('\n')
+              if (lastni.length) await issues.updateComment({...repo, comment_id: lastni[0].id, body})
+              else await issues.createComment({...cilj, body})
+            }
+            async function playwright({job, izid}) {
+              const pripravljen = izid('Priprava E2E') === 'success'
+              const imena = ['Registracija in prijava', 'Sestava moštva', 'Iskanje in filtriranje', 'Prestop', 'Status nogometaša']
+              let uspehi = 0
+              let napake = 0
+              const vrstice = imena.map((ime, i) => {
+                const oznaka = 'E2E-0' + (i + 1)
+                const stanje = pripravljen && izid(oznaka)
+                if (stanje === 'success') uspehi++
+                if (stanje === 'failure') napake++
+                const opis = stanje === 'success' ? '✅ Uspešno' : stanje === 'failure' ? '❌ Neuspešno' : '➖ Neizvedeno'
+                return '| ' + oznaka + ' · ' + ime + ' | ' + opis + ' |'
+              })
+              const oznaka = '<!-- prvihxi-e2e-results -->'
+              const tekst = [oznaka, '### Playwright · ' + uspehi + '/5', '', '| Scenarij | Rezultat |',
+                '|---|---|', ...vrstice, '', '[Zagon in dnevniki](' + url + '/attempts/' + run.run_attempt + ')']
+              if (!pripravljen) tekst.push('Gradnja ali priprava okolja ni uspela oziroma ni bila izvedena.')
+              if (pripravljen && izid('Povrnitev E2E') !== 'success') tekst.push('Povrnitev podatkov ni potrjena.')
+              if (job.conclusion !== 'success') tekst.push('Preverjanje E2E ni uspelo.')
+              if (napake) {
+                const ime = 'e2e-videos-' + run.id + '-' + run.run_attempt
+                const artefakti = await github.paginate(actions.listWorkflowRunArtifacts, {...param, name: ime})
+                const video = artefakti.filter(a => a.name === ime && !a.expired && Number.isSafeInteger(a.id) &&
+                  a.id > 0 && a.size_in_bytes > 0 && (!a.workflow_run || a.workflow_run.id === run.id))
+                tekst.push(video.length === 1 ? '[Videoposnetki neuspešnih testov](' + url + '/artifacts/' +
+                  video[0].id + ') · hramba 90 dni' : 'Videoposnetek ni na voljo.')
+              }
+              await objavi(oznaka, tekst)
+            }
+            async function megalinter({job, izid}) {
+              const oznaka = '<!-- prvihxi-megalinter-results -->'
+              const priprava = izid('Priprava MegaLinter') === 'success' && izid('Izbor kode') === 'success'
+              const prazno = priprava && izid('Brez sprememb kode') === 'success'
+              const orodja = ['TYPESCRIPT_ES', 'COPYPASTE_JSCPD', 'REPOSITORY_SEMGREP', 'REPOSITORY_TRIVY']
+              const vrstice = orodja.map(ime => {
+                const stanje = izid(ime)
+                const opis = stanje === 'success' ? '✅ Uspešno'
+                  : stanje === 'failure' ? '❌ Kršitev ali napaka'
+                  : prazno && stanje === 'skipped' && ime !== 'REPOSITORY_TRIVY' ? 'Brez sprememb kode'
+                  : '➖ Neizvedeno'
+                return '| ' + ime + ' | ' + opis + ' |'
+              })
+              await objavi(oznaka, [oznaka, '### MegaLinter · ' +
+                (job.conclusion === 'success' ? '✅ Uspešno' : '❌ Neuspešno'), '',
+                priprava ? 'Priprava in izbor uspešna.' : 'Priprava ali izbor ni uspel oziroma ni bil izveden.',
+                '', '| Orodje | Rezultat |', '|---|---|', ...vrstice, '',
+                '[Zagon in dnevniki](' + url + '/attempts/' + run.run_attempt + ')'])
+            }
+            const e2e = rezultat('e2e')
+            const analiza = rezultat('megalinter')
+            try {
+              if (e2e) await playwright(e2e)
+            } finally {
+              if (analiza) await megalinter(analiza)
+            }

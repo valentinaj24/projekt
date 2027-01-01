@@ -1,0 +1,34 @@
+rules:
+  - id: prvihxi-ts-eval
+    languages: [typescript]
+    severity: ERROR
+    message: Ne izvajaj besedila kot kodo.
+    pattern: eval(...)
+  - id: prvihxi-react-html
+    languages: [typescript]
+    severity: ERROR
+    message: Prikaži besedilo brez neposrednega vstavljanja HTML.
+    pattern: <$TAG ... dangerouslySetInnerHTML={$HTML} ... />
+  - id: prvihxi-next-preusmeritev
+    languages: [typescript]
+    severity: ERROR
+    message: Cilj preusmeritve iz zahteve omeji na dovoljene poti.
+    mode: taint
+    pattern-sources: &viri
+      - pattern: $VIR.get(...)
+      - pattern: $REQ.query.$KLJUC
+      - pattern: $REQ.body.$KLJUC
+    pattern-sinks:
+      - pattern: redirect(...)
+      - pattern: NextResponse.redirect(...)
+  - id: prvihxi-node-ukaz
+    languages: [typescript]
+    severity: ERROR
+    message: Zunanjega vnosa ne podajaj ukazni lupini.
+    mode: taint
+    pattern-sources: *viri
+    pattern-sinks:
+      - pattern: exec(...)
+      - pattern: execSync(...)
+      - pattern: $CP.exec(...)
+      - pattern: $CP.execSync(...)
