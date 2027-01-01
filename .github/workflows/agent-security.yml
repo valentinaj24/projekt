@@ -1,0 +1,86 @@
+name: Varnost konfiguracije agenta
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'AGENTS.md'
+      - '.codex/**'
+      - '.agents/**'
+      - 'mcp-server/**'
+      - '.github/agent-security/**'
+      - '.github/workflows/agent-security.yml'
+      - '.github/workflows/agent-security-pr-comment.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  agent-security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Priprava
+        id: priprava
+        run: |
+          set -euo pipefail
+          git cat-file -e "$BASE_SHA^{commit}"
+          git cat-file -e "$HEAD_SHA^{commit}"
+          datoteka=.github/agent-security/pregled.py
+          vir="$BASE_SHA"
+          if ! git cat-file -e "$vir:$datoteka" 2>/dev/null; then
+            echo "Prva uvedba pregledovalnika iz PR brez pravic pisanja."
+            vir="$HEAD_SHA"
+          fi
+          git show "$vir:$datoteka" > "$RUNNER_TEMP/pregled.py"
+          cd "$RUNNER_TEMP"
+          if [[ "$vir" != "$BASE_SHA" ]]; then
+            echo 'f5c62b55d7958a13c30a1ee9b58b85da80b265a079b3d72e55acbf58c849d7c3  pregled.py' | sha256sum --check -
+          fi
+          python3 -I -m venv agnix-env
+          echo 'agnix==0.69.0 --hash=sha256:16813bc3008b6965cb244c0cefcf7bb89f8383721a62c09140ace4e06007d377' > agnix.txt
+          agnix-env/bin/python -I -m pip --isolated install --only-binary=:all: --require-hashes --no-deps -r agnix.txt
+          cat > pregled.sh <<'SH'
+          set -euo pipefail
+          sudo /usr/bin/unshare --net -- /usr/bin/setpriv --reuid="$(id -u)" --regid="$(id -g)" \
+            --clear-groups --no-new-privs /usr/bin/env -i PATH=/usr/bin:/bin LANG=C.UTF-8 \
+            "$RUNNER_TEMP/agnix-env/bin/python" -I "$RUNNER_TEMP/pregled.py" "$1" "$HEAD_SHA"
+          SH
+      - name: Codex
+        id: codex
+        if: ${{ !cancelled() && steps.priprava.outcome == 'success' }}
+        run: bash "$RUNNER_TEMP/pregled.sh" codex
+      - name: Skills
+        id: skills
+        if: ${{ !cancelled() && steps.priprava.outcome == 'success' }}
+        run: bash "$RUNNER_TEMP/pregled.sh" skills
+      - name: MCP
+        id: mcp
+        if: ${{ !cancelled() && steps.priprava.outcome == 'success' }}
+        run: bash "$RUNNER_TEMP/pregled.sh" mcp
+      - name: agnix
+        id: agnix
+        if: ${{ !cancelled() && steps.priprava.outcome == 'success' }}
+        run: bash "$RUNNER_TEMP/pregled.sh" agnix
+      - name: Skupni izid
+        if: always()
+        env:
+          PRIPRAVA: ${{ steps.priprava.outcome }}
+          CODEX: ${{ steps.codex.outcome }}
+          SKILLS: ${{ steps.skills.outcome }}
+          MCP: ${{ steps.mcp.outcome }}
+          AGNIX: ${{ steps.agnix.outcome }}
+        run: |
+          ok=true
+          for ime in PRIPRAVA CODEX SKILLS MCP AGNIX; do
+            echo "- $ime · ${!ime}" >> "$GITHUB_STEP_SUMMARY"
+            [[ "${!ime}" == success ]] || ok=false
+          done
+          [[ "$ok" == true ]]
