@@ -206,6 +206,12 @@ US-09 uredniku omogoča urejanje statusa in opombe nogometaša. Menedžer vidi s
 2. Načrt opiše aditivno migracijo, skupna poslovna pravila, uredniški zapis in dostopni prikaz. [Tehnični načrt](docs/specs/002-status-nogometasa/plan.md)
 3. Naloge US09-01–US09-12 povežejo izvedbo s preverjanji. Evidenca vključuje uspešen integracijski test v namenski bazi in lokalno produkcijsko gradnjo uporabnice. Osnovni brskalniški tok je bil ročno potrjen. Dodatni scenariji in zagon Playwright MCP so evidentirani kot neizvedeni. [Izvedbene naloge](docs/specs/002-status-nogometasa/tasks.md) · [Brskalniška evidenca](docs/specs/002-status-nogometasa/us09-11-preverjanje-v-brskalniku.md)
 
+### Pregled skladnosti PR s specifikacijami in ADR-ji
+
+[GitHub Agentic Workflow](.github/workflows/spec-adr-compliance.md) pregleda PR po združitvi v `main`. Ob zaprtju brez združitve se pregled preskoči. Pri PR-jih iz razcepov lahko GitHub omeji dostop do skrivnosti in pisanje prijav. Za Copilot mora biti v GitHub Actions nastavljena skrivnost `COPILOT_GITHUB_TOKEN`. Vrednosti ne zapisuj v repozitorij.
+
+Agent bere kodo in podatke PR. Ob potrjenih odstopanjih Safe Outputs ustvari eno skupno prijavo za PR. Ob nejasnih zahtevah povzetek označi vrzeli. [Načrt in prevajanje](docs/specs/007-spec-adr-compliance/plan.md) · [Kontrolni primeri](docs/specs/007-spec-adr-compliance/tasks.md) · [Generirani workflow](.github/workflows/spec-adr-compliance.lock.yml)
+
 ### Lastni MCP strežnik PrvihXI
 
 Codex prek `stdio` zažene lokalni paket `@prvihxi/mcp-server`. Strežnik z namenskim računom v vlogi `urednik` dostopa do aplikacije izključno prek HTTP API-ja. Ponuja `search_players`, `get_player_status`, `update_player_status` in statični vir `prvihxi://model/nogometas`. [Navodila za zagon, uporabo in teste](mcp-server/README.md)

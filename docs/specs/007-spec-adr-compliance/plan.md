@@ -1,0 +1,20 @@
+# 007 – Tehnični načrt
+
+1. [Sprožilec](https://github.github.com/gh-aw/reference/triggers/) omeji dogodek `pull_request` na `closed` in cilj `main`. Pogoj `merged == true` varuje aktivacijo. Skupina sočasnosti po številki PR zaporedno obravnava ponovitve. Filter dopušča razcepe, a GitHub lahko zadrži skrivnost ali omeji žeton na branje, tudi pri Dependabotu. Tak zagon zahteva ročni pregled. Privilegiranega dogodka `pull_request_target` ne uporabljamo.
+2. Priprava v izoliranem Pythonu bere strani API-ja za datoteke PR, drevesi obeh SHA in besedila prek Git blobov. Vhodna imena ostanejo podatki JSON. Datoteke dobijo številska imena. Izločimo občutljive poti, povezave in binarne vsebine. Indeks označi vrzeli zaradi omejitev API-ja ali velikosti (200 kB za blob, 250 kB za zapis, 4 MB za zapise skupaj). Napaka API-ja ustavi korak in zahteva ponovitev.
+3. Copilot bere pripravljene dokaze. Opravilo agent ima le `contents: read` in `pull-requests: read`. GitHubovo orodje je izključeno, ukazna lupina in pisanje sta prepovedana. Ogrodje uporablja svoj notranji vmesnik Safe Outputs. Projektnega MCP, aplikacije in baze ne zaganjamo. Pregled temelji na statični vsebini.
+4. [Safe Outputs](https://github.github.com/gh-aw/reference/safe-outputs/) sprejme `noop` s povzetkom ali en `create_issue`. Po zaznavanju groženj ločeno opravilo nastavi naslov in oznako telesa po PR. Prebere vse strani odprtih in zaprtih prijav, izloči PR-je in zavrže podvojeni predlog. Vgrajena primerjava naslova je dodatna zaščita. Če nekdo spremeni naslov in odstrani oznako, povezava ni več zanesljiva.
+5. Prevedi iz korena z `gh aw compile spec-adr-compliance --strict --validate`. Lock se generira, ročno ga ne urejamo.
+
+## Varnostni pregled pred združitvijo
+
+V opis PR vključi pregled manifesta locka. Copilot uporablja obstoječi
+`COPILOT_GITHUB_TOKEN`, opravila samodejni `GITHUB_TOKEN`. Predloga vsebuje
+še izbirne sklice GH_AW_DEFAULT_OTLP_ENDPOINT, GH_AW_DEFAULT_OTLP_HEADERS,
+GH_AW_GITHUB_MCP_SERVER_TOKEN in GH_AW_GITHUB_TOKEN. Dodatnih skrivnosti ne nastavljaj.
+Ogrodje dodeli tudi aktivaciji in zaključku pravice za issues in OIDC.
+Preglej te pravice, omejeni checkout konfiguracije, prenos artefaktov,
+github-script in setup-node (actions so pripete na SHA). Preveri izvor
+`github/gh-aw-actions/setup@v1.4.8`, ki je pripet na oznako, ter različico
+Copilot CLI. Pred odobritvijo preglej tudi spremembe samega workflowa,
+ker postanejo del zaupanja vredne avtomatizacije.
