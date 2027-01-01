@@ -22,10 +22,31 @@ export function digest() {
   return id;
 }
 
-export function zacasno(fn) {
+export function zacasno(fn, odstrani = rmSync) {
   const mapa = mkdtempSync(join(process.env.RUNNER_TEMP || tmpdir(), "prvihxi-analiza-"));
   try { return fn(mapa); }
-  finally { rmSync(mapa, {recursive:true, force:true}); }
+  finally {
+    try {
+      odstrani(mapa, {recursive:true, force:true});
+    } catch (napaka) {
+      console.warn("Opozorilo: čiščenje začasne mape ni uspelo.", napaka.code, mapa);
+    }
+  }
+}
+
+// MegaLinter kot root ustvari podimenike, ki jih izvajalnik ne more čistiti.
+// Pomožni vsebnik vidi le ta izhod. -h prepreči sledenje simbolnim povezavam.
+export function vrniLastnistvo(id, izhod, sistem = process, izvedi = spawnSync) {
+  if (sistem.platform !== "linux" || sistem.getuid() === 0) return;
+  const rezultat = izvedi("docker", [
+    "run", "--rm", "--pull=never", "--network=none", "--read-only",
+    "--cap-drop=ALL", "--cap-add=CHOWN", "--cap-add=DAC_OVERRIDE",
+    "--user=0:0", "-v", izhod + ":/tmp/porocila", "--entrypoint", "chown",
+    id, "-hR", sistem.getuid() + ":" + sistem.getgid(), "/tmp/porocila"
+  ]);
+  if (rezultat.status !== 0) {
+    console.warn("Opozorilo: prenos lastništva izhoda ni uspel.", rezultat.error?.code ?? rezultat.status);
+  }
 }
 
 function pokritost(poti, pregledano) {
@@ -117,6 +138,11 @@ export function preglej(id, ime, vir, poti, brezOmrezja = false, dnevniki) {
         stdio: arhiv ? ["ignore", fd, fd] : "inherit"
       });
     } finally {
+      try {
+        vrniLastnistvo(id, izhod);
+      } catch (napaka) {
+        console.warn("Opozorilo: prenosa lastništva ni bilo mogoče zagnati.", napaka.code);
+      }
       if (arhiv) {
         closeSync(fd);
         shraniDnevnike(izhod, join(arhiv, "porocila"));

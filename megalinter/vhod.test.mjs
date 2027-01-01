@@ -1,10 +1,37 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { izberi, manifesti, pripravi, preveriZaklep } from "./vhod.mjs";
-import { zacasno, oceni, preveriPravila, shraniDnevnike } from "./zagon.mjs";
+import { zacasno, oceni, preveriPravila, shraniDnevnike, vrniLastnistvo } from "./zagon.mjs";
+
+test("lastništvo na Linuxu vrnemo samo za izhod, Windows ne kliče chown", t => {
+  const docker = t.mock.fn(() => ({status: 0}));
+  vrniLastnistvo("slika", "/izhod", {platform:"win32"}, docker);
+  assert.equal(docker.mock.callCount(), 0);
+  vrniLastnistvo("slika", "/izhod", {platform:"linux", getuid:() => 1001, getgid:() => 121}, docker);
+  const [ukaz, args] = docker.mock.calls[0].arguments;
+  assert.equal(ukaz, "docker");
+  assert.ok(args.includes("--network=none"));
+  assert.deepEqual(args.slice(args.indexOf("-v")), [
+    "-v", "/izhod:/tmp/porocila", "--entrypoint", "chown", "slika", "-hR", "1001:121", "/tmp/porocila"
+  ]);
+});
+
+test("EACCES med čiščenjem ohrani uspeh, kršitev in prvotno napako poročila", t => {
+  const opozorilo = t.mock.method(console, "warn", () => {});
+  const zavrni = (mapa, nastavitve) => {
+    rmSync(mapa, nastavitve);
+    throw Object.assign(new Error("čiščenje"), {code:"EACCES"});
+  };
+  for (const uspeh of [true, false]) {
+    assert.equal(zacasno(() => ({uspeh}), zavrni).uspeh, uspeh);
+  }
+  assert.throws(() => zacasno(() => JSON.parse("{"), zavrni), SyntaxError);
+  assert.equal(opozorilo.mock.callCount(), 3);
+  assert.ok(opozorilo.mock.calls.every(klic => klic.arguments.includes("EACCES")));
+});
 
 test("celoten dnevnik ostane tudi po napaki in čiščenju, vhod in JSON se ne arhivirata", () => {
   zacasno(arhiv => {

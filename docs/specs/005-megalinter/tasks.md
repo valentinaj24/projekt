@@ -51,7 +51,13 @@ Zadnji ukaz za lokalno primerjavo zajame le vsebino commitov. Za PR podamo natan
 
 - **T08** Razčlenjeni definiciji imata glede na HEAD enaka opravila lint, build, test, e2e in deploy. Novi korak izbora je na dveh primerjavah Git vrnil 0 in 26 virov. V Bashu je 12/12 simulacij dejanskega povzetka pravilno obravnavalo uspeh, napako priprave, vsako posamezno napako ali nepričakovan preskok, prazen izbor in manjkajoči Trivy. Pogoji po uspešnem izboru dovoljujejo nadaljevanje po napaki. Dnevnik je v artefaktu posameznega poskusa 7 dni.
 - **T09–T10** Pisanje je samo v `workflow_run` brez checkouta. Komentar MegaLinter uporablja samo metapodatke opravil. E2E uporablja tudi metapodatke videoartefaktov s hrambo 90 dni. Ciljni zagon `pnpm --filter backend exec vitest run e2e/komentar.test.ts` je potrdil 18/18 primerov nad dejanskima skriptama s simuliranim API. Preverjeni so tudi sočasna prisotnost obeh opravil, ločena objava, napaka, ponovni uspeh in preprečevanje podvajanja.
-- **T11** Oba YAML sta uspešno razčlenjena, `actionlint` ni nameščen. Strožji ESLint za spremenjeni test in `git diff --check` sta uspela. Prej potrjenih 5/5 E2E, 399 avtomatiziranih in 13/13 pomožnih testov nismo ponavljali. Dejanski PR in celotna preverjanja zadnje revizije ostajajo odprti.
+- **T11** Oba YAML sta uspešno razčlenjena, `actionlint` ni nameščen. Strožji ESLint za spremenjeni test in `git diff --check` sta uspela. Prej potrjenih 5/5 E2E, 399 avtomatiziranih in 13/13 pomožnih testov nismo ponavljali. Prvi PR je potrdil izvedbo vseh štirih pregledovalnikov. Ponovitev po popravku čiščenja še ni potrjena.
+
+### Prvi zagon na GitHub Actions
+
+ESLint, JSCPD, Semgrep in Trivy so vsi izpisali `Successfully linted all files without errors`. Vsi štirje koraki so nato padli zaradi `EACCES` pri odstranjevanju podimenikov `izhod/IDE-config` oziroma dnevnika v `izhod/linters_logs`. Uspešen izpis pregledovalnikov še ne dokazuje, da je zaganjalnik potrdil vsa poročila JSON. E2E, build, lint in avtomatizirani testi so uspeli.
+
+Na Linuxu zaganjalnik pred obdelavo poročil vrne lastništvo začasnega izhoda izvajalniku. Napake čiščenja izpiše ločeno. Na naslednjem zagonu preverimo vse štiri izide, pokritost poročil in odsotnost opozoril pri čiščenju.
 
 **Dokaz sklopa** so lokalni rezultati in nato prvi odobreni PR z vidnim opravilom, štirimi izidi ter nespremenjenim obstoječim cevovodom. Dejanski komentar zahteva posodobljeno definicijo na privzeti veji.
 
