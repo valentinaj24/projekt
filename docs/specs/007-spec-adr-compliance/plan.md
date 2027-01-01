@@ -1,5 +1,21 @@
 # 007 – Tehnični načrt
 
+## Lokalna alternativa
+
+Za neposredno uporabo v razvojnem agentu odpri [SKILL.md](spec-adr-compliance/SKILL.md)
+in naroči pregled po teh navodilih. Za samodejno odkrivanje je ciljna pot
+`.agents/skills/spec-adr-compliance/SKILL.md`. Primer poziva po namestitvi
+
+> Uporabi $spec-adr-compliance za pregled združenega PR #13 (US-09).
+> Rezultat shrani v docs/specs/007-spec-adr-compliance/review-report.md.
+
+Agent preveri povezavo med PR-jem in združitvijo, primerja prvi starš
+z združitvijo in loči nove specifikacije od že veljavnih zahtev. Potrebuje
+lokalno zgodovino obeh revizij. Če je zgodovina nepopolna, navede vrzel.
+Za drug PR izberi drugo ime poročila, da ohraniš prejšnje ugotovitve.
+
+## GitHub Agentic Workflow
+
 1. [Sprožilec](https://github.github.com/gh-aw/reference/triggers/) omeji dogodek `pull_request` na `closed` in cilj `main`. Pogoj `merged == true` varuje aktivacijo. Skupina sočasnosti po številki PR zaporedno obravnava ponovitve. Filter dopušča razcepe, a GitHub lahko zadrži skrivnost ali omeji žeton na branje, tudi pri Dependabotu. Tak zagon zahteva ročni pregled. Privilegiranega dogodka `pull_request_target` ne uporabljamo.
 2. Priprava v izoliranem Pythonu bere strani API-ja za datoteke PR, drevesi obeh SHA in besedila prek Git blobov. Vhodna imena ostanejo podatki JSON. Datoteke dobijo številska imena. Izločimo občutljive poti, povezave in binarne vsebine. Indeks označi vrzeli zaradi omejitev API-ja ali velikosti (200 kB za blob, 250 kB za zapis, 4 MB za zapise skupaj). Napaka API-ja ustavi korak in zahteva ponovitev.
 3. [Codex prek GitHub Copilot inference](https://github.github.com/gh-aw/reference/engines/codex/#github-copilot-inference) uporablja `model-provider: github` in `model: copilot/auto`. Opravilo `agent` ima le `contents: read` in `pull-requests: read`. Nastavitve `github: false`, `bash: false` in `cli-proxy: false` izključijo GitHub MCP, lupino agenta in posredovanje prek CLI. Safe Outputs je dostopen neposredno prek MCP. Pripravo podatkov in preverjanje dvojnikov izvajata določena koraka workflowa. Agent ne zaganja projektnega MCP, aplikacije ali baze.

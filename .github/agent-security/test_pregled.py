@@ -84,7 +84,14 @@ class Pravila(unittest.TestCase):
                 return subprocess.CompletedProcess(args, 1, b'{"diagnostics":["CDX-CFG-009","AS-001"]}')
             mapa = Path(kw["cwd"])
             self.assertTrue((mapa / KONFIG).is_file())
-            self.assertEqual(len(list(mapa.rglob("SKILL.md"))), 2)
+            self.assertEqual(
+                {pot.relative_to(mapa).as_posix() for pot in mapa.rglob("SKILL.md")},
+                {
+                    ".agents/skills/add-feature/SKILL.md",
+                    ".agents/skills/spec-adr-compliance/SKILL.md",
+                    ".agents/skills/write-tests/SKILL.md",
+                },
+            )
             for pot in MODUL["POVEZAVE"]:
                 cilj = mapa / pot
                 self.assertTrue(cilj.exists(), pot)

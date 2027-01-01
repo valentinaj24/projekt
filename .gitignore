@@ -57,3 +57,5 @@ skills-lock.json
 
 # Začasne datoteke Playwright MCP
 .playwright-mcp/
+
+!.agents/skills/spec-adr-compliance/
