@@ -6,6 +6,19 @@
 4. [Safe Outputs](https://github.github.com/gh-aw/reference/safe-outputs/) sprejme `noop` s povzetkom ali en `create_issue`. Po zaznavanju groženj ločeno opravilo nastavi naslov in oznako telesa po PR. Prebere vse strani odprtih in zaprtih prijav, izloči PR-je in zavrže podvojeni predlog. Vgrajena primerjava naslova je dodatna zaščita. Če nekdo spremeni naslov in odstrani oznako, povezava ni več zanesljiva.
 5. Prevedi iz korena z `gh aw compile spec-adr-compliance --strict --validate`. Lock se generira, ročno ga ne urejamo.
 
+## Vir navodil ob aktivaciji
+
+`checkout: false` izključi prevzem repozitorija v opravilu `agent`.
+Opravilo `activation` posebej prevzame konfiguracijske mape, tudi `.github`.
+[on.activation-context: current](https://github.github.com/gh-aw/reference/checkout/#activation-context)
+uporabi revizijo dogodka. Pri [zaprtju z združitvijo](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)
+je to revizija na ciljni veji `main`. Osnovni SHA ostaja vir začetnih zahtev.
+
+Navodila, uvozi med izvajanjem, veščine in konfiguracija agenta lahko
+vključujejo spremembe pravkar združenega PR. Pred združitvijo jih zato
+preglej kot zaupanja vredno kodo. Nastavitev je vezana na pogoj združitve
+v `main`. Pred razširitvijo na nezdružene PR-je ponovno presodi vir navodil.
+
 ## Varnostni pregled pred združitvijo
 
 V opis PR vključi pregled manifesta locka. Copilot uporablja obstoječi

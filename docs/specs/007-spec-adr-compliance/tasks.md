@@ -14,7 +14,22 @@
 | brez združitve | main | preskočena |
 | združen | test | dogodek izločen |
 
-## GitHub Actions – še neizvedeno
+## Prvi zagon po PR #21 in popravek
+
+- Zagon #1 se je sprožil. Po posredovanem izseku je korak
+  `activation / Create prompt with built-in context` odpovedal z `ENOENT`.
+  Celoten dnevnik prek GitHub API-ja v peskovniku ni bil dostopen.
+- [x] Preverjeno v Gitovi zgodovini. Osnovni commit `25453f1` nima
+  `.github/workflows/spec-adr-compliance.md`, združitev `813aff8` jo vsebuje.
+  `GH_AW_PROMPT_CONFIG` bere to pot prek `author_file` tudi brez izrecnih uvozov.
+- [x] gh-aw v1.4.8 je dvakrat z `gh aw compile --strict spec-adr-compliance`
+  ustvaril enak lock. Razen metapodatkov je odpadel le izrecni `ref` na osnovni
+  SHA pri aktivaciji. Opozorili zadevata zaupanje v trenutna navodila in
+  nepreverjeno starost Copilot CLI 1.0.115.
+- [ ] Po združitvi popravka v novem zagonu preveri SHA prevzema, uspešno
+  pripravo poziva in izid agenta. Ponovitev #1 bi uporabila stari workflow.
+
+## GitHub Actions – načrtovani preizkusi v izoliranem repozitoriju
 
 Uporabi izoliran zasebni testni repozitorij z Issues in Actions, brez
 produkcijskih povezav, namestitvenih opravil ali občutljivih podatkov.

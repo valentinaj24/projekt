@@ -1,6 +1,7 @@
 ---
 name: Skladnost s specifikacijami in ADR-ji
 on:
+  activation-context: current
   reaction: none
   status-comment: false
   pull_request:
