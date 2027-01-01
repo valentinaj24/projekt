@@ -1,5 +1,22 @@
 # 007 – Naloge in dokazi
 
+## Oddaljeno izvajanje · neuspešno
+
+Po odpravi napake aktivacije iz prvega zagona so poskusi s Copilot engine
+pri samodejni izbiri modela vrnili `no_route`, pri izrecnem
+`gpt-5.3-codex` pa HTTP 502. Tudi prehod na Codex prek GitHub Copilot
+inference ni omogočil zanesljive izvedbe. Med sporočenimi napakami je
+tudi izhodna koda 78. Oba načina uporabljata istega ponudnika inference.
+Gre za izide dosedanjih poskusov po poročilu uporabnice. Dodatne diagnostike
+ali ponovnega zagona pri pripravi skilla ni bilo. Uspešna lokalna kompilacija
+ne potrjuje oddaljenega pregleda, zaznavanja groženj ali objave prijave.
+
+## Lokalna alternativa · izvedeno
+
+- [x] `quick_validate.py` je potrdil obliko [skilla](spec-adr-compliance/SKILL.md).
+- [x] Ročna uporaba navodil na PR #13 je zajela primerjavo `081a6df` → `d3d534e`, US-09, specifikaciji 001 in 002 ter relevantne ADR-je. [Poročilo](review-report.md) loči ugotovitve od nepreverjenega vedenja v brskalniku.
+- [x] Na trenutni delovni kopiji `47e635b` sta uspela `pnpm lint` in `pnpm test`. To sta ločeni preverjanji repozitorija, brez ponovnega zagona testov na zgodovinskem PR #13.
+
 ## Migracija na Codex prek GitHub Copilot inference
 
 - [x] K07 – `gh aw compile --strict spec-adr-compliance` z gh-aw v1.4.8 je prevedel 1/1. Štiri opozorila se nanašajo na nepreverjeno starost Codex CLI 0.172.0 in Copilot CLI 1.0.115, zaupanje v `activation-context: current` in zastareli zapis `copilot/auto`. Prevajalnik ga obravnava kot `router`, zato se lahko `no_route` ponovi.
