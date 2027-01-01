@@ -1,6 +1,13 @@
 # 007 – Naloge in dokazi
 
-## Lokalno
+## Migracija na Codex prek GitHub Copilot inference
+
+- [x] K07 – `gh aw compile --strict spec-adr-compliance` z gh-aw v1.4.8 je prevedel 1/1. Štiri opozorila se nanašajo na nepreverjeno starost Codex CLI 0.172.0 in Copilot CLI 1.0.115, zaupanje v `activation-context: current` in zastareli zapis `copilot/auto`. Prevajalnik ga obravnava kot `router`, zato se lahko `no_route` ponovi.
+- [x] K01, K05, K06 – Lokalna primerjava YAML pred migracijo in po njej je potrdila enake sprožilce, sočasnost, dovoljenja vseh petih opravil, pripravo dokazov, Safe Outputs in deduplikacijo. Preverjena je sintaksa obeh skript Python. Manifest ohranja iste sklice na skrivnosti in le orodji `create_issue` in `noop`. Objava zahteva uspešen `detection`.
+- [x] K06 – Generirani ukaz uporablja AWF, izloči `COPILOT_GITHUB_TOKEN` iz okolja agenta in nastavi `features.shell_tool=false`. Lokalni dokazi so zapisljivi. Prepoved sprememb je navodilo agentu.
+- [ ] K02–K06 – V GitHub Actions potrdi usmerjanje modela in branje indeksa ter oštevilčenih dokazov brez lupine. Preveri konkretne sklice na vrstice pri ustreznem SHA ter izid zaznavanja groženj in objave. Sam uspeh prevajanja ali `noop` zaradi nedostopnih datotek ne dokazuje uspešnega pregleda.
+
+## Lokalna preverjanja pred migracijo
 
 - [x] K01, K06 – V generiranem YAML-u s PyYAML preverjeni dogodek, veja, tip, pogoj aktivacije, odvisnost agenta in njegovi dve bralni dovoljenji. Tabela spodaj prikazuje posledice teh filtrov.
 - [x] K02, K04 – Python iz generiranega koraka je z nadomestnim API-jem obdelal dve strani, našel spec in ADR, shranil besedilo združitve in označil izločeno občutljivo pot.
