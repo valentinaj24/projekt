@@ -1,0 +1,109 @@
+name: Rezultati varnosti agenta na PR
+
+on:
+  workflow_run:
+    workflows: ["Varnost konfiguracije agenta"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  preveri:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pull-requests: read
+    outputs:
+      pr: ${{ steps.cilj.outputs.result }}
+    steps:
+      - uses: actions/github-script@v7
+        id: cilj
+        with:
+          result-encoding: string
+          script: |
+            const run = context.payload.workflow_run
+            const repo = context.repo
+            const id = context.payload.repository.id
+            const actions = github.rest.actions
+            if (run.repository?.id !== id || run.event !== 'pull_request' ||
+                run.status !== 'completed' || !run.head_repository?.id ||
+                !run.head_branch || !/^[0-9a-f]{40}$/.test(run.head_sha)) return ''
+            const {data: workflow} = await actions.getWorkflow({...repo, workflow_id: 'agent-security.yml'})
+            if (workflow.id !== run.workflow_id || workflow.path !== '.github/workflows/agent-security.yml') return ''
+            const povezave = run.pull_requests ?? []
+            if (povezave.length > 1) return ''
+            const kandidati = povezave.length
+              ? [(await github.rest.pulls.get({...repo, pull_number: povezave[0].number})).data]
+              : await github.paginate(github.rest.pulls.list, {...repo, state: 'open', base: 'main',
+                  head: run.head_repository.owner.login + ':' + run.head_branch, per_page: 100})
+            const ustrezni = kandidati.filter(p => (!povezave.length || p.number === povezave[0].number) &&
+              p.state === 'open' && p.base.repo.id === id &&
+              p.base.ref === 'main' && p.head.repo?.id === run.head_repository.id &&
+              p.head.ref === run.head_branch && p.head.sha === run.head_sha)
+            return ustrezni.length === 1 ? String(ustrezni[0].number) : ''
+
+  objavi:
+    needs: preveri
+    if: needs.preveri.outputs.pr != ''
+    runs-on: ubuntu-latest
+    concurrency:
+      group: prvihxi-agent-komentar-${{ needs.preveri.outputs.pr }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          PR: ${{ needs.preveri.outputs.pr }}
+        with:
+          script: |
+            const run = context.payload.workflow_run
+            const pr = Number(process.env.PR)
+            if (!Number.isSafeInteger(pr) || pr < 1) return
+            const repo = context.repo
+            const {actions, issues, pulls} = github.rest
+            const param = {...repo, run_id: run.id, per_page: 100}
+            const jobs = await github.paginate('GET /repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt_number}/jobs',
+              {...param, attempt_number: run.run_attempt})
+            const url = 'https://github.com/' + repo.owner + '/' + repo.repo + '/actions/runs/' + run.id
+            const najdeni = jobs.filter(j => j.name === 'agent-security')
+            if (najdeni.length !== 1) return
+            const job = najdeni[0]
+            function izid(ime) {
+              const koraki = (job.steps ?? []).filter(k => k.name === ime)
+              return koraki.length === 1 ? koraki[0].conclusion : null
+            }
+            const oznaka = '<!-- prvihxi-agent-security -->'
+            const uspeh = job.conclusion === 'success' && izid('Skupni izid') === 'success'
+            const tekst = [oznaka, '### Varnost konfiguracije agenta · ' +
+              (uspeh ? '✅ Uspešno' : '❌ Neuspešno'), '', '| Pregled | Rezultat |', '|---|---|']
+            for (const ime of ['Codex', 'Skills', 'MCP', 'agnix']) {
+              const stanje = izid(ime)
+              const opis = stanje === 'success' ? '✅ Uspešno'
+                : stanje === 'failure' ? '❌ Kršitev ali napaka' : '➖ Neizvedeno'
+              tekst.push('| ' + ime + ' | ' + opis + ' |')
+            }
+            if (izid('Priprava') !== 'success') tekst.push('', 'Priprava ni uspela ali je bila preskočena.')
+            tekst.push('', '[Zagon in dnevniki](' + url + '/attempts/' + run.run_attempt + ')')
+            const cilj = {...repo, issue_number: pr}
+            const komentarji = await github.paginate(issues.listComments, {...cilj, per_page: 100})
+            const lastni = komentarji.filter(c => c.user?.login === 'github-actions[bot]' &&
+              c.user.type === 'Bot' && c.body?.startsWith(oznaka))
+            if (lastni.length > 1) return
+            const novejsi = await github.paginate(actions.listWorkflowRuns, {...repo, workflow_id: run.workflow_id,
+              event: 'pull_request', head_sha: run.head_sha, per_page: 100})
+            const isti = novejsi.filter(r => r.head_repository?.id === run.head_repository.id &&
+              r.head_branch === run.head_branch && r.head_sha === run.head_sha)
+            if (!isti.some(r => r.id === run.id && r.run_attempt === run.run_attempt) ||
+                isti.some(r => r.run_number > run.run_number)) return
+            const {data: zdaj} = await actions.getWorkflowRun({...repo, run_id: run.id})
+            if (zdaj.run_attempt !== run.run_attempt || zdaj.status !== 'completed') return
+            const {data: p} = await pulls.get({...repo, pull_number: pr})
+            if (p.number !== pr || p.state !== 'open' || p.base.ref !== 'main' || p.base.repo.id !== context.payload.repository.id ||
+                p.head.sha !== run.head_sha || p.head.ref !== run.head_branch ||
+                p.head.repo?.id !== run.head_repository.id) return
+            const body = tekst.join('\n')
+            if (lastni.length) await issues.updateComment({...repo, comment_id: lastni[0].id, body})
+            else await issues.createComment({...cilj, body})
