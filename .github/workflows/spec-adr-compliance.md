@@ -19,10 +19,13 @@ concurrency:
   group: spec-adr-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 engine:
-  id: copilot
-  args: ["--deny-tool", "shell", "--deny-tool", "write"]
+  id: codex
+  model-provider: github
+  model: copilot/auto
 tools:
   github: false
+  bash: false
+  cli-proxy: false
 steps:
   - name: Pripravi pregled
     env:
@@ -163,6 +166,8 @@ safe-outputs:
 
 Preglej samo PR #${{ github.event.pull_request.number }} v ${{ github.repository }}.
 Odpri pregled/index.json in samo tam navedene oštevilčene datoteke JSON.
+Vhodnih dokazov in indeksa ne spreminjaj, ne prepisuj in ne briši.
+Ne uporabljaj apply_patch, ne ustvarjaj commitov in ne izvajaj push operacij.
 Overi številko PR, base in merged (SHA združitve). Vir PR vsebuje popravke,
 base začetne zahteve, merged končno besedilo. Ne sklepaj iz trenutnega main.
 Če indeks manjka ali je napačen, vrni noop z razlogom nepopolnosti.
