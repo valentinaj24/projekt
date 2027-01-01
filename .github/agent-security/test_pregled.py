@@ -1,10 +1,13 @@
 """Ciljne kontrole brez izvajanja datotek iz PR. Za YAML potrebujemo PyYAML."""
 import fnmatch
 import hashlib
+import io
 import json
 from pathlib import Path
+import re
 import runpy
 import subprocess
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -68,7 +71,10 @@ class Pravila(unittest.TestCase):
                 git.assert_called_once()
 
     def test_agnix_simulacija(self):
+        izvirni_zagon = subprocess.run
         def nadomestek(args, **kw):
+            if args[:4] == ["git", "--no-replace-objects", "ls-tree", "-z"]:
+                return izvirni_zagon(args, **kw)
             self.assertEqual(args[1:4], ["-I", "-m", "agnix"])
             self.assertFalse(kw.get("shell"))
             self.assertEqual(set(kw["env"]), {"PATH","HOME","LANG"})
@@ -79,12 +85,63 @@ class Pravila(unittest.TestCase):
             mapa = Path(kw["cwd"])
             self.assertTrue((mapa / KONFIG).is_file())
             self.assertEqual(len(list(mapa.rglob("SKILL.md"))), 2)
-            self.assertFalse((mapa / "mcp-server").exists())
-            self.assertFalse((mapa / ".codex/hooks/lint-changed.mjs").exists())
-            return subprocess.CompletedProcess(args, status, b'{"files_checked":6,"summary":{},"diagnostics":[]}')
+            for pot in MODUL["POVEZAVE"]:
+                cilj = mapa / pot
+                self.assertTrue(cilj.exists(), pot)
+                if cilj.is_file():
+                    self.assertEqual(cilj.read_bytes(), b"")
+            self.assertFalse((mapa / "mcp-server/src").exists())
+            self.assertFalse((mapa / "docs/neobstojeca.md").exists())
+            d = {"rule":"REF-002","level":"error","file":"AGENTS.md","line":43}
+            return subprocess.CompletedProcess(args, status, json.dumps({
+                "files_checked":6, "summary":{"errors":status}, "diagnostics":[d] if status else []}))
         for status in (0, 1):
             with patch("subprocess.run", side_effect=nadomestek):
-                self.assertEqual(bool(MODUL["agnix"](VIRI)), bool(status))
+                self.assertEqual(bool(MODUL["agnix"](VIRI, SHA)), bool(status))
+
+    def test_reference_ne_ustvarijo_manjkajocih_ciljev(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch("subprocess.check_output", return_value=b""):
+                MODUL["dodaj_povezave"](Path(tmp), SHA)
+                self.assertEqual(list(Path(tmp).iterdir()), [])
+            with patch("subprocess.check_output", return_value=b"120000 blob abc\tmcp-server/README.md\0"):
+                with self.assertRaises(ValueError):
+                    MODUL["dodaj_povezave"](Path(tmp), SHA)
+
+    def test_vse_lokalne_povezave_navodil_obstajajo_v_izolirani_kopiji(self):
+        povezave = re.findall(r"\]\((?!https?://)([^)#]+)", VIRI["AGENTS.md"])
+        self.assertTrue(povezave)
+        with tempfile.TemporaryDirectory() as tmp:
+            mapa = Path(tmp)
+            MODUL["dodaj_povezave"](mapa, SHA)
+            for pot in povezave:
+                self.assertIn(pot.rstrip("/"), MODUL["POVEZAVE"])
+                cilj = mapa / pot
+                self.assertTrue(cilj.is_dir() if pot.endswith("/") else cilj.is_file())
+
+    def test_varna_diagnostika(self):
+        mapa = Path.cwd()
+        zapisi = [
+            {"rule":"CDX-AG-005","level":"warning","rule_severity":"MEDIUM",
+             "file":str(mapa / "AGENTS.md"),"line":60,"message":"zasebno"},
+            {"rule":"AS-020","level":"info","file":"../../zasebno","line":"zasebno"},
+            {"rule":"VER-001","level":"info","file":""},
+        ]
+        izid = subprocess.CompletedProcess([], 0, json.dumps({
+            "files_checked":6,"summary":{"errors":0},"diagnostics":zapisi}))
+        with patch("sys.stdout",new_callable=io.StringIO) as izpis:
+            self.assertEqual(MODUL["oceni_agnix"](izid, mapa), [])
+        besedilo = izpis.getvalue()
+        self.assertIn("CDX-AG-005 warning/MEDIUM AGENTS.md:60", besedilo)
+        self.assertIn("manjkajočo datoteko", besedilo)
+        self.assertNotIn("zasebno", besedilo)
+        self.assertNotIn(str(mapa), besedilo)
+
+    def test_tehnicna_napaka_ni_uspeh_ali_krsitev(self):
+        porocilo = '{"files_checked":6,"summary":{"errors":0},"diagnostics":[]}'
+        for status, niz in [(2,porocilo), (1,porocilo), (0,"{"), (0,porocilo.replace(":6",":0"))]:
+            with self.assertRaises(ValueError):
+                MODUL["oceni_agnix"](subprocess.CompletedProcess([],status,niz),Path.cwd())
 
 
 class Workflow(unittest.TestCase):

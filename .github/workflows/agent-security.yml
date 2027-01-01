@@ -42,7 +42,7 @@ jobs:
           git show "$vir:$datoteka" > "$RUNNER_TEMP/pregled.py"
           cd "$RUNNER_TEMP"
           if [[ "$vir" != "$BASE_SHA" ]]; then
-            echo 'f5c62b55d7958a13c30a1ee9b58b85da80b265a079b3d72e55acbf58c849d7c3  pregled.py' | sha256sum --check -
+            echo '383898efa14416ea06dd07de55045ffc76af85c497e290fc1e2ddee8da7f69fa  pregled.py' | sha256sum --check -
           fi
           python3 -I -m venv agnix-env
           echo 'agnix==0.69.0 --hash=sha256:16813bc3008b6965cb244c0cefcf7bb89f8383721a62c09140ace4e06007d377' > agnix.txt

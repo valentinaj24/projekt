@@ -119,10 +119,89 @@ def preveri(sklop, datoteke):
     return sorted(napake)
 
 
-def agnix(datoteke):
+# Samo metapodatki naslovnikov v AGENTS.md, nikoli vsebina skript ali nastavitev.
+POVEZAVE = {
+    "docs/02-funkcionalnosti-in-obseg.md", "docs/03-podatkovni-model.md",
+    "docs/04-arhitektura-in-tehnoloski-sklad.md", "docs/05-uporabniske-zgodbe.md",
+    "docs/06-wireframes.md", "docs/adr", "docs/wireframes", "mcp-server/README.md",
+    "frontend/src/lib/seja.ts", ".codex/hooks/lint-changed.mjs",
+}
+
+
+def dodaj_povezave(mapa, revizija):
+    if not re.fullmatch(r"[0-9a-f]{40}", revizija):
+        raise ValueError("SHA")
+    drevo = subprocess.check_output(
+        ["git", "--no-replace-objects", "ls-tree", "-z", revizija, "--", *sorted(POVEZAVE)],
+        stderr=subprocess.DEVNULL)
+    for zapis in drevo.split(b"\0"):
+        if not zapis:
+            continue
+        opis, pot = zapis.decode().split("\t", 1)
+        nacin, tip, _ = opis.split()
+        if pot not in POVEZAVE:
+            raise ValueError("pot")
+        cilj = mapa / pot
+        if nacin == "040000" and tip == "tree" and pot in {"docs/adr", "docs/wireframes"}:
+            cilj.mkdir(parents=True, exist_ok=True)
+        elif nacin in ("100644", "100755") and tip == "blob" and pot not in {"docs/adr", "docs/wireframes"}:
+            cilj.parent.mkdir(parents=True, exist_ok=True)
+            cilj.touch(exist_ok=False)
+        else:
+            raise ValueError("neveljavna referenca")
+
+
+# Surovo sporočilo agnix lahko vsebuje del vhodne datoteke ali skrivnost.
+OPISI = {
+    "REF-002": "Cilj lokalne povezave Markdown ni dosegljiv.",
+    "CDX-AG-005": "Sklic v AGENTS.md kaže na manjkajočo datoteko.",
+    "VER-001": "Različica ciljnega orodja ali specifikacije ni določena.",
+    "AS-020": "V opisu skilla ni prepoznan pogoj uporabe.",
+    "CDX-RL-001": "Prepoved ukaza nima utemeljitve justification.",
+    "AGM-004": "Opis projekta v AGENTS.md ni prepoznan.",
+}
+
+
+def oceni_agnix(izid, mapa):
+    if izid.returncode not in (0, 1):
+        raise ValueError("izhodna koda agnix")
+    porocilo = json.loads(izid.stdout)
+    stevilo = porocilo["files_checked"]
+    napake = porocilo["summary"]["errors"]
+    zapisi = porocilo["diagnostics"]
+    if (type(stevilo) is not int or stevilo < 1 or type(napake) is not int or
+            napake < 0 or not isinstance(zapisi, list)):
+        raise ValueError("poročilo agnix")
+    st_napak = 0
+    dovoljene = set().union(*OBVEZNO.values()) | POVEZAVE
+    for d in zapisi:
+        pravilo = d.get("rule_id", d.get("rule", ""))
+        raven = d["level"].lower()
+        if not re.fullmatch(r"[A-Z][A-Z0-9-]{1,30}-[0-9]{3}", pravilo) or raven not in ("error", "warning", "info"):
+            raise ValueError("diagnostika agnix")
+        st_napak += raven == "error"
+        pot = Path(d.get("file") or ".")
+        if pot.is_absolute():
+            pot = pot.relative_to(mapa) if pot.is_relative_to(mapa) else Path(".")
+        relativna = pot.as_posix()
+        if relativna not in dovoljene:
+            relativna = "." if relativna == "." else "[skrita pot]"
+        vrstica = d.get("line")
+        mesto = vrstica if type(vrstica) is int and vrstica > 0 else "-"
+        resnost = d.get("rule_severity")
+        oznaka = raven + ("/" + resnost if resnost in ("HIGH", "MEDIUM", "LOW") else "")
+        print(f"agnix {pravilo} {oznaka} {relativna}:{mesto} –",
+              OPISI.get(pravilo, "Preveri pravilo v katalogu agnix 0.69.0."))
+    if st_napak != napake or (izid.returncode == 1 and not napake):
+        raise ValueError("neskladno poročilo agnix")
+    return ["AGNIX"] if napake else []
+
+
+def agnix(datoteke, revizija):
     with tempfile.TemporaryDirectory() as tmp:
         mapa = Path(tmp) / "vhod"
         mapa.mkdir()
+        dodaj_povezave(mapa, revizija)
         for pot, niz in datoteke.items():
             if pot == "AGENTS.md" or pot in (KONFIG, ".codex/hooks.json") or pot.endswith((".rules", "/SKILL.md")):
                 cilj = mapa / pot
@@ -150,23 +229,16 @@ def agnix(datoteke):
         if "CDX-" not in oznake or "AS-001" not in oznake:
             raise ValueError("pokritost agnix")
         print("Potrjeni kontrolni ugotovitvi Codex MCP in SKILL.md.")
-        izid = zagon(".", "--format", "json")
-        porocilo = json.loads(izid.stdout)
-        if not isinstance(porocilo.get("summary"), dict) or not porocilo.get("files_checked"):
-            raise ValueError("poročilo agnix")
-        for d in porocilo.get("diagnostics", []):
-            pravilo = d.get("rule_id", d.get("rule", ""))
-            if isinstance(pravilo, str) and re.fullmatch(r"[A-Z0-9-]{2,40}", pravilo):
-                print("agnix", pravilo)
-        return ["AGNIX"] if izid.returncode or porocilo["summary"].get("errors") else []
+        return oceni_agnix(zagon(".", "--format", "json"), mapa)
 
 
 if __name__ == "__main__":
     try:
         sklop, revizija = sys.argv[1:]
         viri = vhod(revizija)
-        napake = agnix(viri) if sklop == "agnix" else preveri(sklop, viri)
+        napake = agnix(viri, revizija) if sklop == "agnix" else preveri(sklop, viri)
         print(sklop, ", ".join(napake) or "Uspešno")
         sys.exit(int(bool(napake)))
     except Exception as napaka:
-        sys.exit("Pregled ni dokončan (" + type(napaka).__name__ + ").")
+        print("Tehnična napaka pregleda (" + type(napaka).__name__ + ").", file=sys.stderr)
+        sys.exit(2)
