@@ -1,6 +1,9 @@
 name: CI/CD Pipeline
 
 on:
+  merge_group:
+    types: [checks_requested]
+    branches: [main]
   pull_request:
     branches: [main]
   push:
@@ -37,7 +40,7 @@ jobs:
 
   megalinter:
     name: megalinter
-    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    if: github.event_name == 'merge_group' || (github.event_name == 'pull_request' && github.base_ref == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -46,8 +49,8 @@ jobs:
       run:
         shell: bash
     env:
-      BASE_SHA: ${{ github.event.pull_request.base.sha }}
-      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      BASE_SHA: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.merge_group.head_sha || github.event.pull_request.head.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -175,9 +178,9 @@ jobs:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: pnpm build
 
-      # Samo za začasno storitev tega PR-ja. Vrednost ni del gradnje ali artefakta.
+      # Samo za začasno storitev E2E. Vrednost ni del gradnje ali artefakta.
       - name: Začasno geslo PostgreSQL za E2E
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         id: zacasno
         run: |
           geslo=$(openssl rand -hex 32)
@@ -262,6 +265,9 @@ jobs:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: pnpm db:generate
 
+      - name: Preveri avtomatizacijo razvoja
+        run: node --test .github/automation/*.test.mjs
+
       - name: Run backend tests with coverage
         run: pnpm --filter backend exec vitest run --coverage
 
@@ -284,7 +290,7 @@ jobs:
   e2e:
     name: e2e
     needs: build
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.base_ref == 'main' }}
+    if: ${{ !cancelled() && (github.event_name == 'merge_group' || (github.event_name == 'pull_request' && github.base_ref == 'main')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

@@ -1,0 +1,56 @@
+name: Pregled in obdelava PR
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+
+concurrency:
+  group: prvihxi-main-serial
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+  issues: read
+
+jobs:
+  obdelava:
+    if: github.ref == 'refs/heads/main' && vars.AI_OBDELAVA == 'true'
+    runs-on: ubuntu-latest
+    environment: ai-automation
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/automation
+      - name: Identiteta za zapise z nadaljnjim dogodkom push
+        if: vars.AI_VRATA == 'true' || vars.AI_POPRAVKI == 'true' || vars.AI_ZDRUZI == 'true'
+        uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          client-id: ${{ vars.AI_CLIENT_ID }}
+          private-key: ${{ secrets.AI_PRIVATE_KEY }}
+          permission-actions: read
+          permission-checks: write
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+      - uses: actions/github-script@v7
+        env:
+          VRATA: ${{ vars.AI_VRATA }}
+          APP_ID: ${{ vars.AI_APP_ID }}
+          COPILOT_ID: ${{ vars.AI_COPILOT_ID }}
+          PULLFROG_ID: ${{ vars.AI_PULLFROG_ID }}
+          BOT: ${{ steps.app.outputs.app-slug }}[bot]
+          PREGLEDOVALCI: ${{ vars.AI_PREGLEDOVALCI }}
+          POPRAVKI: ${{ vars.AI_POPRAVKI }}
+          ZDRUZI: ${{ vars.AI_ZDRUZI }}
+        with:
+          github-token: ${{ steps.app.outputs.token || github.token }}
+          retries: 0
+          script: |
+            const { pathToFileURL } = require('node:url')
+            const modul = await import(pathToFileURL(process.cwd() + '/.github/automation/izvedba.mjs').href)
+            await modul.zagon(github, context.repo, core)

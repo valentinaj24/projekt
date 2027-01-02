@@ -51,6 +51,16 @@ Pred implementacijo nove funkcionalnosti preberi pripadajočo uporabniško zgodb
 
 Pri specifikacijsko vodenem razvoju sledi zaporedju `spec.md` → `plan.md` → `tasks.md` → implementacija → preverjanje. Specifikacijo, načrt in naloge potrdi z uporabnikom pred prehodom v naslednjo fazo. Dogovorjene faze izvedbe potrjuj sproti in skupaj preglej dokaze za kriterije sprejemljivosti.
 
+### Delo iz GitHub Issues
+
+Pred implementacijo preveri dejanski Issue Type na GitHubu in natanko eno oznako velikosti na issueju. Ob manjkajočih, nedostopnih ali nasprotujočih si podatkih ustavi delo in zahtevaj pojasnilo človeka. Za vsak issue uporabi ločeno razvojno vejo in en PR v main s povezavo `Closes #številka`.
+
+- Bug ali Task s `size:small` omeji na zahtevano spremembo, dodaj ciljne teste in preveri rezultat.
+- Bug ali Task s `size:large` zahteva načrt in seznam preverjanj pred implementacijo.
+- Za vsak Feature pred implementacijo pripravi spec.md, plan.md in tasks.md sorazmerno velikosti. Upoštevaj potrditve iz razdelka 4.
+
+Implementator ne sme ocenjevati ali odobriti lastnega dela. Samodejno združevanje majhnih Bug in Task zahteva formalni APPROVED neodvisnega GitHub Copilota za zadnji SHA. Pullfrog implementira. Feature, size:large, needs-human in občutljivi posegi, vključno s spremembami avtomatizacije, zahtevajo človeško odobritev zadnjega SHA in ročno združitev. Ločeni pregledovalec za zadnji SHA preveri pravilnost, sprejemne kriterije, teste, varnost, specifikacije in ADR-je po postopku 008 (`docs/specs/008-ai-issue-automation/README.md`). Vsak nov commit zahteva nov pregled. Samodejne popravke sme sprožiti le omejevalnik iz postopka 008. Obhod zaščite veje main ali oznake needs-human je prepovedan.
+
 ## 5. Konvencije kodiranja
 
 - Ohrani strogi TypeScript in strukturo obstoječih modulov. Uporabljaj `camelCase` za funkcije in spremenljivke, `PascalCase` za tipe in komponente ter `UPPER_SNAKE_CASE` za konstante.
