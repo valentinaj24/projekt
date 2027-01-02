@@ -59,7 +59,7 @@ Pred implementacijo preveri dejanski Issue Type na GitHubu in natanko eno oznako
 - Bug ali Task s `size:large` zahteva načrt in seznam preverjanj pred implementacijo.
 - Za vsak Feature pred implementacijo pripravi spec.md, plan.md in tasks.md sorazmerno velikosti. Upoštevaj potrditve iz razdelka 4.
 
-Implementator ne sme ocenjevati ali odobriti lastnega dela. Samodejno združevanje majhnih Bug in Task zahteva formalni APPROVED neodvisnega GitHub Copilota za zadnji SHA. Pullfrog implementira. Feature, size:large, needs-human in občutljivi posegi, vključno s spremembami avtomatizacije, zahtevajo človeško odobritev zadnjega SHA in ročno združitev. Ločeni pregledovalec za zadnji SHA preveri pravilnost, sprejemne kriterije, teste, varnost, specifikacije in ADR-je po [postopku 008](docs/specs/008-ai-issue-automation/README.md). Vsak nov commit zahteva nov pregled. Samodejne popravke sme sprožiti le omejevalnik iz postopka 008. Ne obidi zaščite main ali oznake needs-human.
+Implementator ne sme ocenjevati ali odobriti lastnega dela. Samodejno združevanje majhnih Bug in Task zahteva formalni APPROVED neodvisnega GitHub Copilota za zadnji SHA. Pullfrog implementira. Feature, size:large, needs-human in občutljivi posegi, vključno s spremembami avtomatizacije, zahtevajo človeško odobritev zadnjega SHA in ročno združitev. Ločeni pregledovalec za zadnji SHA preveri pravilnost, sprejemne kriterije, teste, varnost, specifikacije in ADR-je po postopku 008 (`docs/specs/008-ai-issue-automation/README.md`). Vsak nov commit zahteva nov pregled. Samodejne popravke sme sprožiti le omejevalnik iz postopka 008. Obhod zaščite veje main ali oznake needs-human je prepovedan.
 
 ## 5. Konvencije kodiranja
 
